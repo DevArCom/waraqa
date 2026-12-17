@@ -58,6 +58,11 @@ export interface PdfDocument {
   pages: PageInfo[]
   status: DocumentStatus
   source: DocumentSource
+  /**
+   * Bumped when the document's PDF is swapped for new bytes (pages deleted),
+   * so views drawn from the old one are made again.
+   */
+  revision?: number
 }
 
 /** A4 in PDF points. */

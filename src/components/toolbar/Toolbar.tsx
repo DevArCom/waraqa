@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { FileStack, FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { useLocale } from '../../i18n/locale-context'
 import { isDesktopShell } from '../../lib/platform'
 import { useActiveDocument, useViewer } from '../../state/viewer-context'
@@ -17,11 +17,16 @@ import { ZoomControls } from './ZoomControls'
 const WindowControls =
   __DESKTOP__ && __DESKTOP_PLATFORM__ !== 'darwin' ? lazy(() => import('../../desktop/WindowControls')) : null
 
+// Loaded the first time pages are organized.
+const PagesDialog = lazy(() => import('../pages/PagesDialog').then((module) => ({ default: module.PagesDialog })))
+
 export function Toolbar({ onOpen }: { onOpen: () => void }) {
   const { state, actions } = useViewer()
   const { t, locale, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const active = useActiveDocument()
+  const [organizing, setOrganizing] = useState(false)
+  const activeFile = active?.document.source.kind === 'file' ? active.document.source.file : null
 
   return (
     // In the desktop app this bar is the title bar: dragging its empty parts
@@ -80,8 +85,26 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
             page={active.view.page}
             pageCount={active.document.pages.length}
           />
+          <IconButton
+            label={activeFile ? t('organizePages') : t('toolNeedsFile', { tool: t('organizePages') })}
+            disabled={!activeFile}
+            aria-haspopup="dialog"
+            onClick={() => setOrganizing(true)}
+          >
+            <FileStack aria-hidden />
+          </IconButton>
           <ToolbarSeparator />
         </>
+      )}
+      {organizing && active && activeFile && (
+        <Suspense>
+          <PagesDialog
+            document={active.document}
+            file={activeFile}
+            page={active.view.page}
+            onClose={() => setOrganizing(false)}
+          />
+        </Suspense>
       )}
 
       <button

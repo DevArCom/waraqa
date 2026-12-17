@@ -1,6 +1,7 @@
 # Lints, type-checks and builds the web app on every push and pull request,
-# and checks that no desktop (Tauri) code reached the web build. Desktop
-# installers are built only for version tags (see release.yml).
+# and checks that no desktop (Tauri) code reached the web build and that
+# pdf-lib isn't loaded at startup. Desktop installers are built only for
+# version tags (see release.yml).
 
 name: CI
 
@@ -48,3 +49,9 @@ jobs:
             exit 1
           fi
           echo "dist/ has no Tauri code."
+
+      # pdf-lib is loaded with import() only when pages are merged, extracted
+      # or deleted, or a file is saved. The script follows the entry's static
+      # imports, fails if pdf-lib is among them, and prints the chunk sizes.
+      - name: Check that pdf-lib stays out of the startup code
+        run: node scripts/check-initial-bundle.mjs

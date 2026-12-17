@@ -110,7 +110,12 @@ export function Sidebar({ document, view }: SidebarProps) {
             className="min-h-0 flex-1 overflow-y-auto"
           >
             {state.sidebarTab === 'thumbnails' && (
-              <ThumbnailList document={document} currentPage={view.page} scrollRoot={panelRef} />
+              <ThumbnailList
+                key={document.revision ?? 0}
+                document={document}
+                currentPage={view.page}
+                scrollRoot={panelRef}
+              />
             )}
             {state.sidebarTab === 'outline' && <OutlinePanel document={document} currentPage={view.page} />}
             {state.sidebarTab === 'notes' && <AnnotationsPanel document={document} />}

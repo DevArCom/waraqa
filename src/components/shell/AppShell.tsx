@@ -114,7 +114,7 @@ export function AppShell() {
               <Sidebar document={active.document} view={active.view} />
             )}
             <DocumentViewer
-              key={active.document.id}
+              key={`${active.document.id}:${active.document.revision ?? 0}`}
               document={active.document}
               view={active.view}
               onUnlock={unlock}
