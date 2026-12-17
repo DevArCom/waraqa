@@ -2,16 +2,19 @@
   "name": "waraqa",
   "private": true,
   "version": "0.1.0",
+  "description": "Waraqa: a light, modern PDF reader for Arabic and English, on the web and the desktop.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
+    "dev": "npm run dev:web",
+    "build": "npm run build:web",
     "dev:web": "vite",
     "build:web": "tsc -b && vite build",
-    "tauri": "tauri",
+    "preview:web": "vite preview",
+    "dev:desktop": "tauri dev",
+    "build:desktop": "tauri build",
     "icons": "tauri icon app-icon.svg && node -e \"for (const d of ['android','ios']) require('fs').rmSync('src-tauri/icons/' + d, { recursive: true, force: true })\"",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "tauri": "tauri",
+    "lint": "oxlint"
   },
   "dependencies": {
     "@fontsource-variable/literata": "^5.3.1",
