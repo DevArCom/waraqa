@@ -1,13 +1,16 @@
+import { isDesktopShell } from '../../lib/platform'
 import { createBrowserFileAdapter } from './browser-file-adapter'
 import type { FileAdapter } from './file-adapter'
 
 /**
- * Pick the FileAdapter for the platform the app is running on.
- *
- * Only the web adapter exists for now. When the Tauri shell is added, detect
- * it here (`'__TAURI_INTERNALS__' in window`) and return a Tauri adapter built
- * on the dialog and fs plugins. Nothing in the UI needs to change.
+ * The FileAdapter for the platform the app runs on: Tauri inside the
+ * desktop shell, the browser File API everywhere else. The Tauri adapter is
+ * loaded on demand, and only the desktop build contains it (`__DESKTOP__`).
  */
-export function createFileAdapter(): FileAdapter {
+export async function createFileAdapter(): Promise<FileAdapter> {
+  if (__DESKTOP__ && isDesktopShell()) {
+    const { createTauriFileAdapter } = await import('../../desktop/tauri-file-adapter')
+    return createTauriFileAdapter()
+  }
   return createBrowserFileAdapter()
 }

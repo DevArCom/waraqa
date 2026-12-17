@@ -51,6 +51,9 @@ export function AppShell() {
     [adapter, openFiles, onlyPdfMessage],
   )
 
+  // Files opened with the app: double-clicked, "Open with", or on the command line.
+  useEffect(() => adapter.watchOpenedFiles(openFiles), [adapter, openFiles])
+
   useEffect(() => {
     if (!notice) return
     const timer = setTimeout(() => setNotice(null), 4000)

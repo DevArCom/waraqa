@@ -2,9 +2,9 @@
  * Platform boundary for file access.
  *
  * The UI never touches `<input type="file">`, `DataTransfer` or Tauri APIs
- * directly: it asks a FileAdapter. The web build uses the browser File API
- * implementation; the desktop build will plug in a Tauri implementation
- * (dialog + fs plugins, native drag-drop events) behind this same interface.
+ * directly: it asks a FileAdapter. The web build uses the browser File API;
+ * the desktop build uses Tauri (src/desktop/tauri-file-adapter.ts: the
+ * native open dialog, native drag and drop, and files opened with the app).
  */
 
 /** A PDF the user chose, not yet read into memory. */
@@ -38,6 +38,12 @@ export interface FileAdapter {
   pickPdfFiles(): Promise<PdfFileHandle[]>
   /** Listen for files dragged onto the window. Returns a function that stops listening. */
   watchDrops(handlers: DropHandlers): () => void
+  /**
+   * Listen for files the system asks the app to open: double-clicked,
+   * "Open with", or given on the command line. Files that arrived before
+   * listening started are delivered first. Never happens on the web.
+   */
+  watchOpenedFiles(onOpen: (files: PdfFileHandle[]) => void): () => void
 }
 
 export function isPdfFileName(name: string): boolean {

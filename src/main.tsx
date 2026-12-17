@@ -7,9 +7,12 @@ import '@fontsource-variable/literata'
 import './styles/index.css'
 import './styles/pdf-text-layer.css'
 import { App } from './App'
+import { createFileAdapter } from './core/files/create-file-adapter'
+
+const fileAdapter = await createFileAdapter()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <App fileAdapter={fileAdapter} />
   </StrictMode>,
 )

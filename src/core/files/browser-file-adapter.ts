@@ -83,5 +83,10 @@ export function createBrowserFileAdapter(): FileAdapter {
         window.removeEventListener('drop', drop)
       }
     },
+
+    watchOpenedFiles() {
+      // The system never hands files to a web page.
+      return () => {}
+    },
   }
 }
