@@ -80,11 +80,25 @@ function bindSelection(pdfjs: Pdfjs, container: HTMLElement, signal: AbortSignal
     (event) => {
       const text = document.getSelection()?.toString()
       if (!text || !event.clipboardData) return
-      event.clipboardData.setData('text/plain', pdfjs.normalizeUnicode(text).replaceAll('\0', ''))
+      event.clipboardData.setData('text/plain', normalizeCopiedText(pdfjs, text))
       event.preventDefault()
     },
     { signal },
   )
+}
+
+/**
+ * Arabic presentation forms (contextual letter shapes and ligatures such as
+ * ﻗ ﺔ ﻻ). pdf.js's own normalisation skips most of the second block, which
+ * is the one PDFs use for ordinary letters.
+ */
+const ARABIC_PRESENTATION_FORMS = /[\uFB50-\uFDFF\uFE70-\uFEFC]+/g
+
+function normalizeCopiedText(pdfjs: Pdfjs, text: string): string {
+  const normalized: string = pdfjs.normalizeUnicode(text)
+  return normalized
+    .replace(ARABIC_PRESENTATION_FORMS, (forms) => forms.normalize('NFKC'))
+    .replaceAll('\0', '')
 }
 
 async function readPageSizes(doc: PDFDocumentProxy): Promise<PageSize[]> {
