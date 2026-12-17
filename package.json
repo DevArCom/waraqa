@@ -9,6 +9,7 @@
     "dev:web": "vite",
     "build:web": "tsc -b && vite build",
     "tauri": "tauri",
+    "icons": "tauri icon app-icon.svg && node -e \"for (const d of ['android','ios']) require('fs').rmSync('src-tauri/icons/' + d, { recursive: true, force: true })\"",
     "lint": "oxlint",
     "preview": "vite preview"
   },
