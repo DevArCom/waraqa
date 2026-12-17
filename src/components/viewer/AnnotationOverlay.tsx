@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { MessageSquareText, StickyNote } from 'lucide-react'
-import { memo, type ReactNode } from 'react'
+import { memo } from 'react'
 import { MARK_PAPER_HEX } from '../../core/edits/colors'
 import { noteIconSize, pdfPointToView, pdfRectToView, type Matrix } from '../../core/edits/geometry'
 import type { Annotation, Highlight, Note } from '../../core/edits/types'
@@ -15,8 +15,6 @@ interface AnnotationOverlayProps {
   flashId: string | null
   /** Opens the editor for a highlight or note. */
   onOpen: (annotation: Highlight | Note) => void
-  /** Signatures are drawn by the caller, which owns moving and resizing them. */
-  children?: ReactNode
 }
 
 /**
@@ -26,7 +24,8 @@ interface AnnotationOverlayProps {
  * dark pages they are laid on translucent instead, see --mark-blend). Both
  * layers let the pointer through, so text stays selectable under a mark;
  * only note icons and badges take clicks. Clicks on a mark itself are
- * hit-tested by the viewer (see useAnnotationPointer).
+ * hit-tested by the viewer (see useAnnotationPointer). Signatures have
+ * their own layer (SignatureFrame).
  */
 export const AnnotationOverlay = memo(function AnnotationOverlay({
   annotations,
@@ -34,7 +33,6 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
   scale,
   flashId,
   onOpen,
-  children,
 }: AnnotationOverlayProps) {
   const { t } = useLocale()
   const highlights = annotations.filter((a): a is Highlight => a.kind === 'highlight')
@@ -109,8 +107,6 @@ export const AnnotationOverlay = memo(function AnnotationOverlay({
             </button>
           )
         })}
-
-        {children}
       </div>
     </>
   )

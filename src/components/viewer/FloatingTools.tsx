@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Highlighter, Search, StickyNote, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Highlighter, Search, Signature, StickyNote, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useLocale } from '../../i18n/locale-context'
 import { useEdits } from '../../state/edits-context'
@@ -14,10 +14,12 @@ interface FloatingToolsProps {
   searching: boolean
   /** Whether the document takes highlights and notes (real PDFs, not the samples). */
   editable: boolean
+  /** Opens the dialog that makes a signature to place on the current page. */
+  onAddSignature: () => void
 }
 
 /** Highlight, note and search, floating at the bottom of the workspace, away from the text. */
-export function FloatingTools({ matchCount, searching, editable }: FloatingToolsProps) {
+export function FloatingTools({ matchCount, searching, editable, onAddSignature }: FloatingToolsProps) {
   const { state, actions } = useViewer()
   const edits = useEdits()
   const { t, formatNumber } = useLocale()
@@ -71,6 +73,13 @@ export function FloatingTools({ matchCount, searching, editable }: FloatingTools
           onClick={() => toggleTool('note')}
         >
           <StickyNote aria-hidden />
+        </IconButton>
+        <IconButton
+          label={editable ? t('addSignature') : t('toolNeedsFile', { tool: t('addSignature') })}
+          disabled={!editable}
+          onClick={onAddSignature}
+        >
+          <Signature aria-hidden />
         </IconButton>
         {tool !== 'none' && (
           <div className="flex items-center gap-2 ps-1">

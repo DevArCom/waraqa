@@ -59,7 +59,7 @@
  * theme/PageFilters.tsx; white paper leaves pages as printed, so page
  * surfaces keep the light theme's paper, ink and highlights.
  */
-.dark[data-dark-pages="reading"] .pdf-canvas {
+.dark[data-dark-pages="reading"] :is(.pdf-canvas, .signature-image) {
   filter: url(#waraqa-dark-reading);
 }
 

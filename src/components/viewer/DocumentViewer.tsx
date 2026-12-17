@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SearchMatch } from '../../core/documents/search'
 import { PX_PER_POINT, type PdfDocument } from '../../core/documents/types'
 import {
@@ -6,14 +6,16 @@ import {
   pdfPointToView,
   pdfRectToView,
   unionViewRects,
+  viewRectToPdf,
   type Matrix,
   type ViewRect,
 } from '../../core/edits/geometry'
-import type { Annotation, Highlight, Note } from '../../core/edits/types'
+import { newAnnotationId, type Annotation, type Highlight, type Note, type Signature, type SignatureImage } from '../../core/edits/types'
 import { useLocale } from '../../i18n/locale-context'
 import { useDocumentEdits, useEdits } from '../../state/edits-context'
 import { useViewer } from '../../state/viewer-context'
 import type { DocumentView } from '../../state/viewer-state'
+import { SignatureFrame } from '../signature/SignatureFrame'
 import { AnnotationOverlay } from './AnnotationOverlay'
 import { DocumentStatusView } from './DocumentStatusView'
 import { FloatingTools } from './FloatingTools'
@@ -24,6 +26,11 @@ import { useAnnotationPointer } from './useAnnotationPointer'
 import { useSearchMatches } from './useSearchMatches'
 
 const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
+
+// Loaded the first time a signature is added.
+const SignatureDialog = lazy(() =>
+  import('../signature/SignatureDialog').then((module) => ({ default: module.SignatureDialog })),
+)
 
 interface DocumentViewerProps {
   document: PdfDocument
@@ -68,6 +75,48 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
     if (editor?.isNew && editing?.kind === 'note' && !editing.note.trim()) edits.remove(document.id, editing.id)
     setEditor(null)
   }, [editor, editing, edits, document.id])
+
+  // Signatures: the dialog that makes one, and the one selected on the page.
+  const [signing, setSigning] = useState(false)
+  const [selectedSignature, setSelectedSignature] = useState<string | null>(null)
+  const deselectSignature = useCallback(() => setSelectedSignature(null), [])
+
+  const placeSignature = (image: SignatureImage) => {
+    const pageNumber = view.page
+    const page = document.pages[pageNumber - 1]
+    if (!page?.transform) return
+    // 180 points wide at most (a little over 6 cm), centred low on the page.
+    let width = Math.min(180, page.width * 0.4)
+    let height = (width * image.height) / image.width
+    if (height > page.height * 0.25) {
+      height = page.height * 0.25
+      width = (height * image.width) / image.height
+    }
+    const rect = viewRectToPdf(
+      { left: (page.width - width) / 2, top: page.height * 0.72 - height / 2, width, height },
+      page.transform,
+      1,
+    )
+    const now = Date.now()
+    const signature: Signature = {
+      kind: 'signature',
+      id: newAnnotationId(),
+      page: pageNumber,
+      rect,
+      image,
+      created: now,
+      modified: now,
+    }
+    edits.add(document.id, [signature])
+    setSelectedSignature(signature.id)
+    setSigning(false)
+    // Show it clear of the floating tools, and give it the keyboard, ready to be moved.
+    requestAnimationFrame(() => {
+      const element = scrollRef.current?.querySelector<HTMLElement>(`[data-annotation-id="${signature.id}"]`)
+      element?.scrollIntoView({ block: 'center', inline: 'nearest' })
+      element?.focus({ preventScroll: true })
+    })
+  }
 
   useAnnotationPointer(scrollRef, {
     enabled: editable && ready,
@@ -236,6 +285,31 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
                   onOpen={openEditor}
                 />
               )}
+              {editable && page.transform && (
+                <div className="pointer-events-none absolute inset-0 z-[3]">
+                  {(annotationsByPage.get(index + 1) ?? NO_ANNOTATIONS)
+                    .filter((a): a is Signature => a.kind === 'signature')
+                    .map((signature) => (
+                      <SignatureFrame
+                        key={signature.id}
+                        signature={signature}
+                        transform={page.transform!}
+                        scale={scale}
+                        pageWidth={Math.round(page.width * scale)}
+                        pageHeight={Math.round(page.height * scale)}
+                        selected={selectedSignature === signature.id}
+                        flash={flashId === signature.id}
+                        onSelect={() => setSelectedSignature(signature.id)}
+                        onDeselect={deselectSignature}
+                        onChange={(rect) => edits.setRect(document.id, signature.id, rect)}
+                        onDelete={() => {
+                          edits.remove(document.id, signature.id)
+                          setSelectedSignature(null)
+                        }}
+                      />
+                    ))}
+                </div>
+              )}
             </article>
           ))}
           {editing && editingTransform && (
@@ -250,7 +324,17 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
           )}
         </div>
       </main>
-      <FloatingTools matchCount={matches.length} searching={searching} editable={editable} />
+      <FloatingTools
+        matchCount={matches.length}
+        searching={searching}
+        editable={editable}
+        onAddSignature={() => setSigning(true)}
+      />
+      {signing && (
+        <Suspense>
+          <SignatureDialog page={view.page} onPlace={placeSignature} onClose={() => setSigning(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -45,7 +45,7 @@ export interface Signature extends AnnotationBase {
 export interface SignatureImage {
   /** A PNG with a transparent background. */
   png: Uint8Array
-  /** Object URL of the PNG, for showing it on screen. */
+  /** The PNG as a data: URL, for showing it on screen (nothing to revoke). */
   url: string
   /** Pixel size, for keeping the aspect ratio. */
   width: number
