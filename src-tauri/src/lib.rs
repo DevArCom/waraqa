@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, Emitter, Manager, Window};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_fs::FsExt;
 
 /// Event that tells the page new files are waiting in [`take_opened_files`].
@@ -59,6 +61,81 @@ fn take_opened_files(state: tauri::State<'_, OpenedFiles>) -> Vec<PathBuf> {
     std::mem::take(&mut *state.0.lock().expect("opened files lock"))
 }
 
+/// Asks where to save a PDF with the system's Save dialog, then writes it
+/// there. The page sends only the bytes, a suggested name and, optionally,
+/// the path of the file it came from (to start the dialog in its folder).
+/// It has no write access of its own: this writes the one file the user
+/// picks, and nothing else. Resolves to the path, or nothing if cancelled.
+#[tauri::command]
+async fn save_pdf(window: Window, request: Request<'_>) -> Result<Option<PathBuf>, String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the PDF's bytes".into());
+    };
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(percent_decode)
+    };
+
+    let mut dialog = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("PDF", &["pdf"]);
+    if let Some(name) = header("x-file-name") {
+        dialog = dialog.set_file_name(name);
+    }
+    if let Some(folder) =
+        header("x-near-path").and_then(|path| Path::new(&path).parent().map(Path::to_path_buf))
+    {
+        dialog = dialog.set_directory(folder);
+    }
+    let Some(picked) = dialog.blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|error| error.to_string())?;
+    write_replacing(&path, bytes).map_err(|error| error.to_string())?;
+    Ok(Some(path))
+}
+
+/// Writes beside `path`, then moves the result into place, so a failed
+/// write never leaves half a PDF where a whole one was.
+fn write_replacing(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".waraqa-saving");
+    let temporary = PathBuf::from(temporary);
+    std::fs::write(&temporary, bytes)?;
+    std::fs::rename(&temporary, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&temporary);
+    })
+}
+
+/// Decodes a header value the page encoded with encodeURIComponent.
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        let escaped = bytes
+            .get(index + 1..index + 3)
+            .and_then(|pair| std::str::from_utf8(pair).ok())
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok());
+        match (bytes[index], escaped) {
+            (b'%', Some(byte)) => {
+                decoded.push(byte);
+                index += 3;
+            }
+            (byte, _) => {
+                decoded.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 fn bring_to_front(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -85,7 +162,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .manage(OpenedFiles::default())
-        .invoke_handler(tauri::generate_handler![take_opened_files])
+        .invoke_handler(tauri::generate_handler![take_opened_files, save_pdf])
         .setup(|app| {
             let cwd = std::env::current_dir().unwrap_or_default();
             // args_os: a file name that isn't valid Unicode must not crash the launch.
@@ -120,4 +197,38 @@ pub fn run() {
                 open_files(_app, paths);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_names_sent_with_encode_uri_component() {
+        assert_eq!(percent_decode("english.pdf"), "english.pdf");
+        // "ورقة (مدمج).pdf" as encodeURIComponent sends it.
+        assert_eq!(
+            percent_decode("%D9%88%D8%B1%D9%82%D8%A9%20(%D9%85%D8%AF%D9%85%D8%AC).pdf"),
+            "ورقة (مدمج).pdf"
+        );
+        assert_eq!(
+            percent_decode("C%3A%5CUsers%5Ca%20b%5Cfile.pdf"),
+            "C:\\Users\\a b\\file.pdf"
+        );
+        // A stray or cut-off escape is kept as it is.
+        assert_eq!(percent_decode("100%"), "100%");
+        assert_eq!(percent_decode("%zz%4"), "%zz%4");
+    }
+
+    #[test]
+    fn replaces_a_file_through_a_temporary_one() {
+        let folder = std::env::temp_dir().join(format!("waraqa-save-test-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("copy.pdf");
+        std::fs::write(&path, b"old").unwrap();
+        write_replacing(&path, b"new").unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"new");
+        assert!(!folder.join("copy.pdf.waraqa-saving").exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
 }

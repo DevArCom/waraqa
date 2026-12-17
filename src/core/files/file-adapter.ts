@@ -2,9 +2,10 @@
  * Platform boundary for file access.
  *
  * The UI never touches `<input type="file">`, `DataTransfer` or Tauri APIs
- * directly: it asks a FileAdapter. The web build uses the browser File API;
- * the desktop build uses Tauri (src/desktop/tauri-file-adapter.ts: the
- * native open dialog, native drag and drop, and files opened with the app).
+ * directly: it asks a FileAdapter. The web build uses the browser File API
+ * and downloads; the desktop build uses Tauri (src/desktop/tauri-file-adapter.ts:
+ * the native open and save dialogs, native drag and drop, and files opened
+ * with the app).
  */
 
 /** A PDF the user chose, not yet read into memory. */
@@ -32,6 +33,13 @@ export interface DropHandlers {
   onDrop(result: DropResult): void
 }
 
+export interface SavedFile {
+  /** The name it was saved under. */
+  name: string
+  /** Desktop only: where it was saved. */
+  path?: string
+}
+
 export interface FileAdapter {
   readonly platform: 'web' | 'desktop'
   /** Show the platform's open dialog. Resolves to [] when the user cancels. */
@@ -44,6 +52,13 @@ export interface FileAdapter {
    * listening started are delivered first. Never happens on the web.
    */
   watchOpenedFiles(onOpen: (files: PdfFileHandle[]) => void): () => void
+  /**
+   * Save a new PDF where the user chooses, never over a file without asking:
+   * the system's Save dialog on the desktop (starting in the folder of
+   * `near`, the file it came from), a download on the web. Resolves to null
+   * if the user cancels, which only the desktop can tell.
+   */
+  saveFile(name: string, bytes: Uint8Array, near?: PdfFileHandle): Promise<SavedFile | null>
 }
 
 export function isPdfFileName(name: string): boolean {

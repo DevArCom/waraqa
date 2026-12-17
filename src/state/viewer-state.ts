@@ -37,6 +37,7 @@ export type ViewerAction =
   | { type: 'close'; id: string }
   | { type: 'loaded'; id: string; pages: PageInfo[]; outline: OutlineItem[] }
   | { type: 'replaced'; id: string; file: PdfFileHandle; pages: PageInfo[]; outline: OutlineItem[]; page: number }
+  | { type: 'saved'; id: string; file: PdfFileHandle; name: string }
   | { type: 'failed'; id: string; reason: PdfOpenFailure }
   | { type: 'unlocking'; id: string }
   | { type: 'activate'; id: string }
@@ -156,6 +157,9 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         search: { ...state.search, index: 0 },
       }
     }
+
+    case 'saved':
+      return updateDocument(state, action.id, { source: { kind: 'file', file: action.file }, name: action.name })
 
     case 'failed': {
       const { reason } = action

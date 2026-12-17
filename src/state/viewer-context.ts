@@ -11,6 +11,8 @@ export interface ViewerActions {
   documentLoaded(id: string, pages: PageInfo[], outline: OutlineItem[]): void
   /** The document's pages were rebuilt (some deleted) into `file`; shows `page` of the new ones. */
   documentReplaced(id: string, file: PdfFileHandle, pages: PageInfo[], outline: OutlineItem[], page: number): void
+  /** The document was saved as `name`; it goes on from `file`, the bytes it was saved from. */
+  documentSaved(id: string, file: PdfFileHandle, name: string): void
   documentFailed(id: string, reason: PdfOpenFailure): void
   /** A password was given for a locked document and is being checked. */
   documentUnlocking(id: string): void

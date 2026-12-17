@@ -44,7 +44,7 @@ jobs:
       # build, so none of it may appear in dist/.
       - name: Check that the web build has no Tauri code
         run: |
-          if grep -rIlE '__TAURI|@tauri-apps|plugin:(fs|dialog)|take_opened_files' dist; then
+          if grep -rIlE '__TAURI|@tauri-apps|plugin:(fs|dialog)|take_opened_files|save_pdf' dist; then
             echo "::error::The web build contains Tauri code (files listed above). Keep desktop-only code behind __DESKTOP__."
             exit 1
           fi

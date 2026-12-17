@@ -27,7 +27,7 @@ export function EditsProvider({ children }: { children: ReactNode }) {
         }
       },
       touch: (documentId) => dispatch({ type: 'touch', documentId }),
-      saved: (documentId) => dispatch({ type: 'saved', documentId }),
+      saved: (documentId, annotations) => dispatch({ type: 'saved', documentId, annotations }),
       remapPages: (documentId, pageMap) => dispatch({ type: 'remapPages', documentId, pageMap }),
     }),
     [],

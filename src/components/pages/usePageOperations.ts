@@ -110,7 +110,7 @@ export function usePageOperations() {
       const kept = document.pages.map((_, index) => index + 1).filter((page) => !removed.has(page))
       const bytes = await keepPages(await sourceOf(file, document.id), kept)
 
-      const rebuilt = memoryFile(document.name, bytes, document.id)
+      const rebuilt = memoryFile(document.name, bytes, { id: document.id, path: file.path })
       const pdf = await replacePdf(document.id, await rebuilt.read())
       const pageMap = document.pages.map((_, index) => {
         const at = kept.indexOf(index + 1)

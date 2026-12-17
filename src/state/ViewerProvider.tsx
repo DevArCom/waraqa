@@ -14,6 +14,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       documentLoaded: (id, pages, outline) => dispatch({ type: 'loaded', id, pages, outline }),
       documentReplaced: (id, file, pages, outline, page) =>
         dispatch({ type: 'replaced', id, file, pages, outline, page }),
+      documentSaved: (id, file, name) => dispatch({ type: 'saved', id, file, name }),
       documentFailed: (id, reason) => dispatch({ type: 'failed', id, reason }),
       documentUnlocking: (id) => dispatch({ type: 'unlocking', id }),
       activateDocument: (id) => dispatch({ type: 'activate', id }),

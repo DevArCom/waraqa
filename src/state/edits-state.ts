@@ -28,7 +28,7 @@ export type EditsAction =
   | { type: 'discard'; documentId: string }
   | { type: 'chooseColor'; color: MarkColor }
   | { type: 'touch'; documentId: string }
-  | { type: 'saved'; documentId: string }
+  | { type: 'saved'; documentId: string; annotations?: readonly Annotation[] }
   | { type: 'remapPages'; documentId: string; pageMap: ReadonlyArray<number | null> }
 
 export function createEditsState(): EditsState {
@@ -112,7 +112,12 @@ export function editsReducer(state: EditsState, action: EditsAction): EditsState
       return withDocument(state, action.documentId, (edits) => (edits.dirty ? edits : { ...edits, dirty: true }))
 
     case 'saved':
-      return withDocument(state, action.documentId, (edits) => (edits.dirty ? { ...edits, dirty: false } : edits))
+      // Changes made while the file was being written aren't in it: they stay unsaved.
+      return withDocument(state, action.documentId, (edits) =>
+        !edits.dirty || (action.annotations && edits.annotations !== action.annotations)
+          ? edits
+          : { ...edits, dirty: false },
+      )
 
     case 'remapPages':
       // After pages are deleted: annotations on removed pages go, the rest

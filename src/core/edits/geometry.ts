@@ -59,6 +59,18 @@ export function invertMatrix(m: Matrix): Matrix {
   ]
 }
 
+/** The transform that applies `first`, then `second`. */
+export function multiplyMatrix(first: Matrix, second: Matrix): Matrix {
+  return [
+    first[0] * second[0] + first[1] * second[2],
+    first[0] * second[1] + first[1] * second[3],
+    first[2] * second[0] + first[3] * second[2],
+    first[2] * second[1] + first[3] * second[3],
+    first[4] * second[0] + first[5] * second[2] + second[4],
+    first[4] * second[1] + first[5] * second[3] + second[5],
+  ]
+}
+
 /** Where a PDF point sits on the page, in CSS pixels at `scale` (CSS pixels per point). */
 export function pdfPointToView(point: PdfPoint, transform: Matrix, scale: number): { left: number; top: number } {
   const [x, y] = applyMatrix(transform, point.x, point.y)

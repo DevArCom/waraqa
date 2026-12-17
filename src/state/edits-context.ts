@@ -21,8 +21,11 @@ export interface EditsActions {
   onFocus(listener: (documentId: string, id: string) => void): () => void
   /** Marks a document changed by something other than an annotation (page edits). */
   touch(documentId: string): void
-  /** The document was saved: nothing is unsaved any more. */
-  saved(documentId: string): void
+  /**
+   * The document was saved with `annotations` (the list as it was when
+   * saving began): nothing is unsaved any more, unless it changed since.
+   */
+  saved(documentId: string, annotations?: readonly Annotation[]): void
   /** Pages were deleted: `pageMap[old page - 1]` is the new page, or null if it is gone. */
   remapPages(documentId: string, pageMap: ReadonlyArray<number | null>): void
 }

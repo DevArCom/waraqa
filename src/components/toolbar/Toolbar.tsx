@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { FileStack, FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
+import { Download, FileStack, FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Save, Sun } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useLocale } from '../../i18n/locale-context'
 import { isDesktopShell } from '../../lib/platform'
@@ -20,7 +20,17 @@ const WindowControls =
 // Loaded the first time pages are organized.
 const PagesDialog = lazy(() => import('../pages/PagesDialog').then((module) => ({ default: module.PagesDialog })))
 
-export function Toolbar({ onOpen }: { onOpen: () => void }) {
+interface ToolbarProps {
+  onOpen: () => void
+  /** Save the active document as a new PDF. */
+  onSave: () => void
+  saving: boolean
+}
+
+// The desktop app saves through the system's Save dialog; the web downloads.
+const SaveIcon = __DESKTOP__ ? Save : Download
+
+export function Toolbar({ onOpen, onSave, saving }: ToolbarProps) {
   const { state, actions } = useViewer()
   const { t, locale, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
@@ -92,6 +102,15 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
             onClick={() => setOrganizing(true)}
           >
             <FileStack aria-hidden />
+          </IconButton>
+          <IconButton
+            label={
+              !activeFile ? t('toolNeedsFile', { tool: t('saveAs') }) : saving ? t('saving') : t('saveAs')
+            }
+            disabled={!activeFile || saving}
+            onClick={onSave}
+          >
+            <SaveIcon aria-hidden />
           </IconButton>
           <ToolbarSeparator />
         </>

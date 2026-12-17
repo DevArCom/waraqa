@@ -133,6 +133,11 @@ const en = {
   pagesFailed: 'This couldn’t be done. The file may be damaged.',
   working: 'Working…',
 
+  saveAs: 'Save as…',
+  saving: 'Saving…',
+  savedAs: 'Saved “{name}”',
+  saveFailed: 'The file couldn’t be saved. Try again, or choose another place.',
+
   closeDialog: 'Close',
   cancel: 'Cancel',
   discardTitle: 'Close “{name}” without saving?',
@@ -296,6 +301,11 @@ const ar: Messages = {
   sourceInvalid: 'تعذّرت قراءة «{name}» كملف PDF.',
   pagesFailed: 'تعذّر إتمام العملية. قد يكون الملف تالفاً.',
   working: 'جارٍ العمل…',
+
+  saveAs: 'حفظ باسم…',
+  saving: 'جارٍ الحفظ…',
+  savedAs: 'حُفظ «{name}»',
+  saveFailed: 'تعذّر حفظ الملف. حاول مرة أخرى، أو اختر مكاناً آخر.',
 
   closeDialog: 'إغلاق',
   cancel: 'إلغاء',
