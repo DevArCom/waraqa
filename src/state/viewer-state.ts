@@ -36,6 +36,7 @@ export type ViewerAction =
   | { type: 'close'; id: string }
   | { type: 'loaded'; id: string; pages: PageInfo[]; outline: OutlineItem[] }
   | { type: 'failed'; id: string; reason: PdfOpenFailure }
+  | { type: 'unlocking'; id: string }
   | { type: 'activate'; id: string }
   | { type: 'setZoom'; id: string; zoom: number }
   | { type: 'stepZoom'; id: string; direction: 'in' | 'out' }
@@ -135,8 +136,20 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         status: { state: 'ready' },
       })
 
-    case 'failed':
-      return updateDocument(state, action.id, { status: { state: 'failed', reason: action.reason } })
+    case 'failed': {
+      const { reason } = action
+      if (reason === 'needsPassword' || reason === 'wrongPassword') {
+        return updateDocument(state, action.id, {
+          status: { state: 'locked', checking: false, wrongPassword: reason === 'wrongPassword' },
+        })
+      }
+      return updateDocument(state, action.id, { status: { state: 'failed', reason } })
+    }
+
+    case 'unlocking':
+      return updateDocument(state, action.id, {
+        status: { state: 'locked', checking: true, wrongPassword: false },
+      })
 
     case 'activate':
       if (state.activeId === action.id) return state

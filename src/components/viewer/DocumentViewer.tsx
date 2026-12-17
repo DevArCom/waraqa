@@ -15,9 +15,11 @@ const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
 interface DocumentViewerProps {
   document: PdfDocument
   view: DocumentView
+  /** Tries to open a password-protected document with the password given. */
+  onUnlock: (id: string, password: string) => void
 }
 
-export function DocumentViewer({ document, view }: DocumentViewerProps) {
+export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps) {
   const { state, actions } = useViewer()
   const { t, formatNumber } = useLocale()
   const scrollRef = useRef<HTMLElement>(null)
@@ -101,7 +103,7 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
   if (!ready) {
     return (
       <main id="document-view" aria-labelledby={`tab-${document.id}`} className="flex min-w-0 flex-1">
-        <DocumentStatusView document={document} />
+        <DocumentStatusView document={document} onUnlock={onUnlock} />
       </main>
     )
   }

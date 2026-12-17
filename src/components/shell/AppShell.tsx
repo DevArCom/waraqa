@@ -20,7 +20,7 @@ export function AppShell() {
   const active = useActiveDocument()
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  useDocumentLoader()
+  const { unlock } = useDocumentLoader()
 
   const openFiles = useCallback(
     (files: PdfFileHandle[]) => {
@@ -103,7 +103,12 @@ export function AppShell() {
             {active.document.status.state === 'ready' && (
               <Sidebar document={active.document} view={active.view} />
             )}
-            <DocumentViewer key={active.document.id} document={active.document} view={active.view} />
+            <DocumentViewer
+              key={active.document.id}
+              document={active.document}
+              view={active.view}
+              onUnlock={unlock}
+            />
             {dragging && <DropOverlay label={t('dropToOpen')} />}
           </>
         ) : (

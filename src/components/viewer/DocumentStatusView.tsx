@@ -1,18 +1,26 @@
-import { FileWarning, LoaderCircle, LockKeyhole } from 'lucide-react'
-import type { PdfDocument } from '../../core/documents/types'
+import { FileWarning, LoaderCircle } from 'lucide-react'
+import type { DocumentFailure, PdfDocument } from '../../core/documents/types'
 import { useLocale } from '../../i18n/locale-context'
 import type { MessageKey } from '../../i18n/messages'
 import { formatBytes } from '../../lib/format'
 import { useViewer } from '../../state/viewer-context'
+import { PasswordPrompt } from './PasswordPrompt'
 
-const FAILURE_TEXT: Record<'password' | 'invalid' | 'unknown', [MessageKey, MessageKey]> = {
-  password: ['failedPasswordTitle', 'failedPasswordBody'],
+const FAILURE_TEXT: Record<DocumentFailure, [MessageKey, MessageKey]> = {
   invalid: ['failedInvalidTitle', 'failedInvalidBody'],
   unknown: ['failedUnknownTitle', 'failedUnknownBody'],
 }
 
-/** Shown in the workspace while a file opens, or when it could not be opened. */
-export function DocumentStatusView({ document }: { document: PdfDocument }) {
+interface DocumentStatusViewProps {
+  document: PdfDocument
+  onUnlock: (id: string, password: string) => void
+}
+
+/**
+ * Shown in the workspace while a file opens, while it waits for its
+ * password, or when it could not be opened.
+ */
+export function DocumentStatusView({ document, onUnlock }: DocumentStatusViewProps) {
   const { t, formatNumber } = useLocale()
   const { actions } = useViewer()
   const { status } = document
@@ -29,13 +37,24 @@ export function DocumentStatusView({ document }: { document: PdfDocument }) {
     )
   }
 
+  if (status.state === 'locked') {
+    return (
+      <PasswordPrompt
+        document={document}
+        checking={status.checking}
+        wrongPassword={status.wrongPassword}
+        onUnlock={(password) => onUnlock(document.id, password)}
+        onClose={() => actions.closeDocument(document.id)}
+      />
+    )
+  }
+
   if (status.state !== 'failed') return null
   const [titleKey, bodyKey] = FAILURE_TEXT[status.reason]
-  const Icon = status.reason === 'password' ? LockKeyhole : FileWarning
 
   return (
     <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-      <Icon aria-hidden strokeWidth={1.5} className="mb-2 size-9 text-accent" />
+      <FileWarning aria-hidden strokeWidth={1.5} className="mb-2 size-9 text-accent" />
       <p dir="auto" className="max-w-md truncate text-sm text-ink-muted">
         {document.name}
       </p>

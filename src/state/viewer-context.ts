@@ -9,6 +9,8 @@ export interface ViewerActions {
   /** A file finished opening in the PDF engine. */
   documentLoaded(id: string, pages: PageInfo[], outline: OutlineItem[]): void
   documentFailed(id: string, reason: PdfOpenFailure): void
+  /** A password was given for a locked document and is being checked. */
+  documentUnlocking(id: string): void
   activateDocument(id: string): void
   setZoom(id: string, zoom: number): void
   zoomIn(id: string): void

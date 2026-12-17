@@ -77,10 +77,18 @@ export interface OpenedPdf {
 }
 
 export interface PdfEngine {
-  open(bytes: Uint8Array): Promise<OpenedPdf>
+  /**
+   * Parses a PDF. The engine may take ownership of `bytes` (pdf.js moves
+   * them to its worker), so read the file again for another attempt.
+   */
+  open(bytes: Uint8Array, password?: string): Promise<OpenedPdf>
 }
 
-export type PdfOpenFailure = 'password' | 'invalid' | 'unknown'
+/**
+ * Why a PDF didn't open. A protected file fails with `needsPassword` when
+ * opened without a password and `wrongPassword` when the one given is wrong.
+ */
+export type PdfOpenFailure = 'needsPassword' | 'wrongPassword' | 'invalid' | 'unknown'
 
 export class PdfOpenError extends Error {
   readonly reason: PdfOpenFailure

@@ -20,6 +20,7 @@
   --accent-soft: #dce6f1;
   --on-accent: #ffffff;
   --marker: #f2c94c;
+  --danger: #b42318;
   --page-shadow: 0 1px 1px rgb(28 36 48 / 0.05), 0 10px 28px -14px rgb(28 36 48 / 0.28);
 }
 
@@ -34,6 +35,7 @@
   --accent-soft: #24354b;
   --on-accent: #13171d;
   --marker: #c9a43a;
+  --danger: #f2998d;
   --page-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
@@ -49,6 +51,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-marker: var(--marker);
+  --color-danger: var(--danger);
   --shadow-page: var(--page-shadow);
 }
 

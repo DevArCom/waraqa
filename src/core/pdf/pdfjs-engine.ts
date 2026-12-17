@@ -45,9 +45,12 @@ function cancelledError(): Error {
   return error
 }
 
-function toOpenError(error: unknown): PdfOpenError {
+function toOpenError(pdfjs: Pdfjs, error: unknown): PdfOpenError {
   const name = error instanceof Error ? error.name : ''
-  if (name === 'PasswordException') return new PdfOpenError('password', error)
+  if (name === 'PasswordException') {
+    const wrong = (error as { code?: unknown }).code === pdfjs.PasswordResponses.INCORRECT_PASSWORD
+    return new PdfOpenError(wrong ? 'wrongPassword' : 'needsPassword', error)
+  }
   if (name === 'InvalidPDFException') return new PdfOpenError('invalid', error)
   return new PdfOpenError('unknown', error)
 }
@@ -261,26 +264,31 @@ function wrapDocument(
 
 export function createPdfjsEngine(): PdfEngine {
   return {
-    async open(bytes) {
+    async open(bytes, password) {
       const pdfjs = await loadPdfjs()
+      const task = pdfjs.getDocument({
+        data: bytes,
+        password,
+        cMapUrl: `${ASSETS}cmaps/`,
+        standardFontDataUrl: `${ASSETS}standard_fonts/`,
+        wasmUrl: `${ASSETS}wasm/`,
+        iccUrl: `${ASSETS}iccs/`,
+      })
       let doc: PDFDocumentProxy
       try {
-        doc = await pdfjs.getDocument({
-          data: bytes,
-          cMapUrl: `${ASSETS}cmaps/`,
-          standardFontDataUrl: `${ASSETS}standard_fonts/`,
-          wasmUrl: `${ASSETS}wasm/`,
-          iccUrl: `${ASSETS}iccs/`,
-        }).promise
+        doc = await task.promise
       } catch (error) {
-        throw toOpenError(error)
+        // Each attempt has its own worker; a failed one (a wrong password,
+        // a broken file) must not keep it and the file's bytes alive.
+        void task.destroy()
+        throw toOpenError(pdfjs, error)
       }
       try {
         const [pageSizes, outline] = await Promise.all([readPageSizes(doc), readOutline(doc)])
         return wrapDocument(pdfjs, doc, pageSizes, outline)
       } catch (error) {
         await doc.loadingTask.destroy()
-        throw toOpenError(error)
+        throw toOpenError(pdfjs, error)
       }
     },
   }

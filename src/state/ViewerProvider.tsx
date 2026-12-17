@@ -13,6 +13,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       closeDocument: (id) => dispatch({ type: 'close', id }),
       documentLoaded: (id, pages, outline) => dispatch({ type: 'loaded', id, pages, outline }),
       documentFailed: (id, reason) => dispatch({ type: 'failed', id, reason }),
+      documentUnlocking: (id) => dispatch({ type: 'unlocking', id }),
       activateDocument: (id) => dispatch({ type: 'activate', id }),
       setZoom: (id, zoom) => dispatch({ type: 'setZoom', id, zoom }),
       zoomIn: (id) => dispatch({ type: 'stepZoom', id, direction: 'in' }),

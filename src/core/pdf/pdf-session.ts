@@ -15,8 +15,8 @@ export function getOpenedPdf(id: string): OpenedPdf | undefined {
   return opened.get(id)
 }
 
-export async function openPdf(id: string, bytes: Uint8Array): Promise<OpenedPdf> {
-  const pdf = await engine.open(bytes)
+export async function openPdf(id: string, bytes: Uint8Array, password?: string): Promise<OpenedPdf> {
+  const pdf = await engine.open(bytes, password)
   opened.set(id, pdf)
   return pdf
 }

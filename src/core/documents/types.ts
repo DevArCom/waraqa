@@ -34,8 +34,13 @@ export interface PageInfo {
 
 export type DocumentStatus =
   | { state: 'loading' }
+  /** Password-protected: waiting for a password, or checking the one given. */
+  | { state: 'locked'; checking: boolean; wrongPassword: boolean }
   | { state: 'ready' }
-  | { state: 'failed'; reason: PdfOpenFailure }
+  | { state: 'failed'; reason: DocumentFailure }
+
+/** Failures that end in an error message; password failures lock the file instead. */
+export type DocumentFailure = Exclude<PdfOpenFailure, 'needsPassword' | 'wrongPassword'>
 
 export type DocumentSource = { kind: 'sample' } | { kind: 'file'; file: PdfFileHandle }
 
