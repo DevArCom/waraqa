@@ -27,6 +27,7 @@ export function Sidebar({ document, view }: SidebarProps) {
   const { state, actions } = useViewer()
   const { t } = useLocale()
   const tabRefs = useRef(new Map<SidebarTab, HTMLButtonElement>())
+  const panelRef = useRef<HTMLDivElement>(null)
   const open = state.sidebarOpen
 
   const selectTab = (tab: SidebarTab, focus = false) => {
@@ -94,13 +95,14 @@ export function Sidebar({ document, view }: SidebarProps) {
           </div>
 
           <div
+            ref={panelRef}
             role="tabpanel"
             id="sidebar-panel"
             aria-labelledby={`sidebar-tab-${state.sidebarTab}`}
             className="min-h-0 flex-1 overflow-y-auto"
           >
             {state.sidebarTab === 'thumbnails' ? (
-              <ThumbnailList document={document} currentPage={view.page} />
+              <ThumbnailList document={document} currentPage={view.page} scrollRoot={panelRef} />
             ) : (
               <OutlinePanel document={document} currentPage={view.page} />
             )}

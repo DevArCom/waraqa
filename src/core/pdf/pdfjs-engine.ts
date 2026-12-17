@@ -56,6 +56,35 @@ function outputRatio(cssWidth: number, cssHeight: number): number {
   return pixels > MAX_CANVAS_PIXELS ? Math.sqrt(MAX_CANVAS_PIXELS / (cssWidth * cssHeight)) : ratio
 }
 
+/**
+ * The parts of pdf.js's viewer that make text selection behave: while the
+ * pointer is down the layer is marked `selecting`, which stretches the
+ * end-of-content block over the page so dragging across blank space doesn't
+ * jump the selection; and copied text is normalised (ligatures and Arabic
+ * presentation forms become plain letters).
+ */
+function bindSelection(pdfjs: Pdfjs, container: HTMLElement, signal: AbortSignal) {
+  const end = document.createElement('div')
+  end.className = 'endOfContent'
+  container.append(end)
+
+  container.addEventListener('pointerdown', () => container.classList.add('selecting'), { signal })
+  const stopSelecting = () => container.classList.remove('selecting')
+  document.addEventListener('pointerup', stopSelecting, { signal })
+  window.addEventListener('blur', stopSelecting, { signal })
+
+  container.addEventListener(
+    'copy',
+    (event) => {
+      const text = document.getSelection()?.toString()
+      if (!text || !event.clipboardData) return
+      event.clipboardData.setData('text/plain', pdfjs.normalizeUnicode(text).replaceAll('\0', ''))
+      event.preventDefault()
+    },
+    { signal },
+  )
+}
+
 async function readPageSizes(doc: PDFDocumentProxy): Promise<PageSize[]> {
   return Promise.all(
     Array.from({ length: doc.numPages }, async (_, index) => {
@@ -149,6 +178,7 @@ function wrapDocument(
       const applyScale = () => {
         if (page) container.style.setProperty('--total-scale-factor', String(currentScale * page.userUnit))
       }
+      const listeners = new AbortController()
       const promise = (async () => {
         page = await doc.getPage(pageNumber)
         if (cancelled) throw cancelledError()
@@ -158,10 +188,11 @@ function wrapDocument(
         layer = new pdfjs.TextLayer({
           textContentSource: textContent,
           container,
-          viewport: page.getViewport({ scale }),
+          viewport: page.getViewport({ scale: currentScale }),
         })
         await layer.render()
         runs.push(...layer.textDivs)
+        bindSelection(pdfjs, container, listeners.signal)
       })()
       return {
         promise,
@@ -173,6 +204,9 @@ function wrapDocument(
         cancel() {
           cancelled = true
           layer?.cancel()
+          listeners.abort()
+          container.classList.remove('selecting')
+          container.replaceChildren()
         },
       }
     },

@@ -91,7 +91,11 @@
   background: color-mix(in srgb, var(--marker) 60%, transparent);
   color: inherit;
 }
-[data-tool="note"] .page-text {
+[data-tool="highlight"] .textLayer ::selection {
+  background: color-mix(in srgb, var(--marker) 55%, transparent);
+  color: transparent;
+}
+[data-tool="note"] :is(.page-text, .textLayer span) {
   cursor: copy;
 }
 

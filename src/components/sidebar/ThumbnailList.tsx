@@ -1,15 +1,22 @@
 import clsx from 'clsx'
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import type { PageBlock, PageInfo, PdfDocument } from '../../core/documents/types'
 import { useLocale } from '../../i18n/locale-context'
+import { useNearViewport } from '../../lib/useNearViewport'
 import { useViewer } from '../../state/viewer-context'
+import { usePageCanvas } from '../viewer/usePageCanvas'
+
+/** Thumbnail width in CSS pixels; heights follow each page's proportions. */
+const THUMBNAIL_WIDTH = 120
 
 interface ThumbnailListProps {
   document: PdfDocument
   currentPage: number
+  /** The sidebar's scrolling panel, so thumbnails draw only when about to be seen. */
+  scrollRoot: RefObject<HTMLElement | null>
 }
 
-export function ThumbnailList({ document, currentPage }: ThumbnailListProps) {
+export function ThumbnailList({ document, currentPage, scrollRoot }: ThumbnailListProps) {
   const { actions } = useViewer()
   const { t, formatNumber } = useLocale()
   const currentRef = useRef<HTMLButtonElement>(null)
@@ -34,7 +41,13 @@ export function ThumbnailList({ document, currentPage }: ThumbnailListProps) {
               aria-current={current ? 'page' : undefined}
               className="group flex flex-col items-center gap-2 rounded-sm outline-offset-4"
             >
-              <PageThumbnail document={document} page={page} current={current} />
+              <PageThumbnail
+                document={document}
+                page={page}
+                pageNumber={number}
+                current={current}
+                scrollRoot={scrollRoot}
+              />
               <span
                 className={clsx(
                   'text-xs tabular-nums',
@@ -54,27 +67,52 @@ export function ThumbnailList({ document, currentPage }: ThumbnailListProps) {
 interface PageThumbnailProps {
   document: PdfDocument
   page: PageInfo
+  pageNumber: number
   current: boolean
+  scrollRoot: RefObject<HTMLElement | null>
 }
 
 /** Sample pages get a sketch of their layout; PDF pages a small render. */
-function PageThumbnail({ document, page, current }: PageThumbnailProps) {
+function PageThumbnail({ document, page, pageNumber, current, scrollRoot }: PageThumbnailProps) {
   return (
     <div
       dir={document.dir}
-      style={{ aspectRatio: `${page.width} / ${page.height}` }}
+      style={{ aspectRatio: `${page.width} / ${page.height}`, '--thumbnail-width': `${THUMBNAIL_WIDTH}px` } as CSSProperties}
       className={clsx(
-        'relative flex w-[120px] flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper shadow-page transition-shadow',
+        'relative flex w-(--thumbnail-width) flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper shadow-page transition-shadow',
         page.content && 'px-3 pb-3 pt-4',
         current
           ? 'ring-2 ring-accent ring-offset-2 ring-offset-chrome'
           : 'group-hover:ring-1 group-hover:ring-line',
       )}
     >
-      {page.content?.blocks.map((block, index) => <ThumbnailBlock key={index} block={block} />)}
+      {page.content ? (
+        page.content.blocks.map((block, index) => <ThumbnailBlock key={index} block={block} />)
+      ) : (
+        <PdfThumbnail
+          documentId={document.id}
+          pageNumber={pageNumber}
+          scale={THUMBNAIL_WIDTH / page.width}
+          scrollRoot={scrollRoot}
+        />
+      )}
     </div>
   )
 }
+
+interface PdfThumbnailProps {
+  documentId: string
+  pageNumber: number
+  scale: number
+  scrollRoot: RefObject<HTMLElement | null>
+}
+
+const PdfThumbnail = memo(function PdfThumbnail({ documentId, pageNumber, scale, scrollRoot }: PdfThumbnailProps) {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const near = useNearViewport(hostRef, scrollRoot)
+  usePageCanvas(hostRef, { documentId, pageNumber, scale, active: near })
+  return <div ref={hostRef} className="absolute inset-0" />
+})
 
 function ThumbnailBlock({ block }: { block: PageBlock }) {
   switch (block.kind) {

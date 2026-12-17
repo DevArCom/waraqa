@@ -7,6 +7,7 @@ import type { DocumentView } from '../../state/viewer-state'
 import { DocumentStatusView } from './DocumentStatusView'
 import { FloatingTools } from './FloatingTools'
 import { PageText } from './PageView'
+import { PdfPage } from './PdfPage'
 
 const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
 
@@ -120,7 +121,7 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
               }}
               className="relative shrink-0 scroll-mt-6 overflow-hidden rounded-[2px] bg-paper shadow-page"
             >
-              {page.content && (
+              {page.content ? (
                 <PageText
                   dir={document.dir}
                   content={page.content}
@@ -128,6 +129,8 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
                   query={search.open ? search.query : ''}
                   activeMatch={activeMatch}
                 />
+              ) : (
+                <PdfPage documentId={document.id} pageNumber={index + 1} scale={scale} scrollRoot={scrollRef} />
               )}
             </article>
           ))}

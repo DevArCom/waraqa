@@ -23,9 +23,12 @@ export interface PageColors {
 export interface PageRenderOptions {
   /** CSS pixels per PDF point. Device pixel ratio is handled by the engine. */
   scale: number
-  /** Paper colour under transparent areas. */
+  /** Paper colour under transparent areas. Leave unset with `colors`. */
   background?: string
-  /** Recolour the page (text, lines and images) between these two colours. */
+  /**
+   * Recolour the finished page by brightness: black becomes `foreground`,
+   * white becomes `background` (images included).
+   */
   colors?: PageColors
 }
 
@@ -40,6 +43,8 @@ export interface TextLayerJob extends RenderJob {
   readonly runs: readonly HTMLElement[]
   /** Follow a zoom change without rebuilding the layer. */
   setScale(scale: number): void
+  /** Stop building the layer and empty its container. */
+  cancel(): void
 }
 
 export interface OpenedPdf {

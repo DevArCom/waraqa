@@ -5,6 +5,7 @@ import '@fontsource-variable/readex-pro'
 import '@fontsource-variable/noto-naskh-arabic'
 import '@fontsource-variable/literata'
 import './styles/index.css'
+import './styles/pdf-text-layer.css'
 import { App } from './App'
 
 createRoot(document.getElementById('root')!).render(
