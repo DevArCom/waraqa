@@ -11,7 +11,13 @@ import { isPdfFileName } from '../core/files/file-adapter'
  * user chose: the open dialog and a drop on the window add exactly those
  * files to the fs plugin's scope, and the shell does the same for files
  * opened with the app (src-tauri/src/lib.rs). Nothing else on disk is
- * readable, and nothing is writable.
+ * readable.
+ *
+ * The page can't write files at all. Saving hands the bytes to the shell's
+ * save_pdf command, which shows the system's Save dialog and writes only the
+ * file the user picks there. (The fs plugin's write permission would have
+ * made every opened file writable too: its scope doesn't tell reading from
+ * writing.)
  */
 
 /** Sent by the shell when files opened with the app are waiting. */
@@ -92,6 +98,13 @@ export function createTauriFileAdapter(): FileAdapter {
           }
         }),
       )
+    },
+
+    async saveFile(name, bytes, near) {
+      const headers: Record<string, string> = { 'x-file-name': encodeURIComponent(name) }
+      if (near?.path) headers['x-near-path'] = encodeURIComponent(near.path)
+      const path = await invoke<string | null>('save_pdf', bytes, { headers })
+      return path ? { name: fileName(path), path } : null
     },
 
     watchOpenedFiles(onOpen) {

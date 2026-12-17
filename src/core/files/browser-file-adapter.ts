@@ -88,5 +88,17 @@ export function createBrowserFileAdapter(): FileAdapter {
       // The system never hands files to a web page.
       return () => {}
     },
+
+    async saveFile(name, bytes) {
+      // A download: the browser saves it, or asks where, by its own settings.
+      const url = URL.createObjectURL(new Blob([bytes.slice()], { type: 'application/pdf' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = name
+      link.click()
+      // The download has started by then; the bytes can go.
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      return { name }
+    },
   }
 }

@@ -1,7 +1,8 @@
 import type { OutlineItem, PageInfo, PdfDocument } from '../core/documents/types'
+import type { PdfFileHandle } from '../core/files/file-adapter'
 import type { PdfOpenFailure } from '../core/pdf/pdf-engine'
 
-export type SidebarTab = 'thumbnails' | 'outline'
+export type SidebarTab = 'thumbnails' | 'outline' | 'notes'
 export type ReadingTool = 'none' | 'highlight' | 'note'
 
 export interface DocumentView {
@@ -35,6 +36,8 @@ export type ViewerAction =
   | { type: 'open'; documents: PdfDocument[] }
   | { type: 'close'; id: string }
   | { type: 'loaded'; id: string; pages: PageInfo[]; outline: OutlineItem[] }
+  | { type: 'replaced'; id: string; file: PdfFileHandle; pages: PageInfo[]; outline: OutlineItem[]; page: number }
+  | { type: 'saved'; id: string; file: PdfFileHandle; name: string }
   | { type: 'failed'; id: string; reason: PdfOpenFailure }
   | { type: 'unlocking'; id: string }
   | { type: 'activate'; id: string }
@@ -135,6 +138,28 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
         outline: action.outline,
         status: { state: 'ready' },
       })
+
+    case 'replaced': {
+      const doc = state.documents.find((d) => d.id === action.id)
+      const view = state.views[action.id]
+      if (!doc || !view) return state
+      const next = updateDocument(state, action.id, {
+        source: { kind: 'file', file: action.file },
+        sizeBytes: action.file.sizeBytes,
+        pages: action.pages,
+        outline: action.outline,
+        status: { state: 'ready' },
+        revision: (doc.revision ?? 0) + 1,
+      })
+      const page = Math.min(Math.max(1, action.page), action.pages.length)
+      return {
+        ...updateView(next, action.id, { page, jump: view.jump + 1 }),
+        search: { ...state.search, index: 0 },
+      }
+    }
+
+    case 'saved':
+      return updateDocument(state, action.id, { source: { kind: 'file', file: action.file }, name: action.name })
 
     case 'failed': {
       const { reason } = action

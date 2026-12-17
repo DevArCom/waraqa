@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { OutlineItem, PageInfo, PdfDocument } from '../core/documents/types'
+import type { PdfFileHandle } from '../core/files/file-adapter'
 import type { PdfOpenFailure } from '../core/pdf/pdf-engine'
 import type { ReadingTool, SidebarTab, ViewerState } from './viewer-state'
 
@@ -8,6 +9,10 @@ export interface ViewerActions {
   closeDocument(id: string): void
   /** A file finished opening in the PDF engine. */
   documentLoaded(id: string, pages: PageInfo[], outline: OutlineItem[]): void
+  /** The document's pages were rebuilt (some deleted) into `file`; shows `page` of the new ones. */
+  documentReplaced(id: string, file: PdfFileHandle, pages: PageInfo[], outline: OutlineItem[], page: number): void
+  /** The document was saved as `name`; it goes on from `file`, the bytes it was saved from. */
+  documentSaved(id: string, file: PdfFileHandle, name: string): void
   documentFailed(id: string, reason: PdfOpenFailure): void
   /** A password was given for a locked document and is being checked. */
   documentUnlocking(id: string): void

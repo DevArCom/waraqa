@@ -22,6 +22,13 @@
   --marker: #f2c94c;
   --danger: #b42318;
   --page-shadow: 0 1px 1px rgb(28 36 48 / 0.05), 0 10px 28px -14px rgb(28 36 48 / 0.28);
+  /* Highlight colours on paper (core/edits/colors.ts writes the same ones
+     into saved PDFs). Multiplied over the page like a real highlighter. */
+  --mark-saffron: #f2c94c;
+  --mark-sage: #a9d6a0;
+  --mark-lapis: #a6c6ea;
+  --mark-rose: #f2adbb;
+  --mark-blend: multiply;
 }
 
 .dark {
@@ -37,6 +44,12 @@
   --marker: #c9a43a;
   --danger: #f2998d;
   --page-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.6);
+  /* On dark pages a multiplied tint would go black: lay a translucent one on top. */
+  --mark-saffron: rgb(201 164 58 / 0.5);
+  --mark-sage: rgb(112 170 106 / 0.45);
+  --mark-lapis: rgb(98 146 201 / 0.5);
+  --mark-rose: rgb(204 112 136 / 0.45);
+  --mark-blend: normal;
   color-scheme: dark;
 }
 
@@ -46,7 +59,7 @@
  * theme/PageFilters.tsx; white paper leaves pages as printed, so page
  * surfaces keep the light theme's paper, ink and highlights.
  */
-.dark[data-dark-pages="reading"] .pdf-canvas {
+.dark[data-dark-pages="reading"] :is(.pdf-canvas, .signature-image) {
   filter: url(#waraqa-dark-reading);
 }
 
@@ -58,6 +71,11 @@
   --accent: #2d5b8c;
   --accent-soft: #dce6f1;
   --marker: #f2c94c;
+  --mark-saffron: #f2c94c;
+  --mark-sage: #a9d6a0;
+  --mark-lapis: #a6c6ea;
+  --mark-rose: #f2adbb;
+  --mark-blend: multiply;
   color-scheme: light;
 }
 
@@ -119,8 +137,28 @@
   background: color-mix(in srgb, var(--marker) 55%, transparent);
   color: transparent;
 }
-[data-tool="note"] :is(.page-text, .textLayer span) {
+[data-tool="note"] :is(.page-text, .textLayer span, .textLayer, .page-surface) {
   cursor: copy;
+}
+
+/* Highlights: multiplied into a light page like a real highlighter. */
+.mark-layer {
+  mix-blend-mode: var(--mark-blend);
+}
+
+/* An annotation the list of notes asked to show. */
+.annotation-flash {
+  animation: annotation-flash 1.2s ease-out;
+}
+@keyframes annotation-flash {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  25%,
+  60% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

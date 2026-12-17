@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import type { OutlineItem } from '../documents/types'
+import type { Matrix } from '../edits/geometry'
 import {
   PdfOpenError,
   type OpenedPdf,
@@ -111,8 +112,8 @@ async function readPageSizes(doc: PDFDocumentProxy): Promise<PageSize[]> {
   return Promise.all(
     Array.from({ length: doc.numPages }, async (_, index) => {
       const page = await doc.getPage(index + 1)
-      const { width, height } = page.getViewport({ scale: 1 })
-      return { width, height }
+      const { width, height, transform } = page.getViewport({ scale: 1 })
+      return { width, height, transform: transform as unknown as Matrix }
     }),
   )
 }
