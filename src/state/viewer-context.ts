@@ -9,6 +9,8 @@ export interface ViewerActions {
   setZoom(id: string, zoom: number): void
   zoomIn(id: string): void
   zoomOut(id: string): void
+  /** First view only: shrink the page to fit the window. Later calls do nothing. */
+  fitInitialZoom(id: string, zoom: number): void
   /** Report the page the reader scrolled to. Does not move the viewport. */
   pageScrolled(id: string, page: number): void
   /** Move the viewport to a page (thumbnails, outline, page input, search). */

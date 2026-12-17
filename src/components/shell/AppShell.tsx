@@ -1,0 +1,137 @@
+import { FileText } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { documentFromFile } from '../../core/documents/from-file'
+import { sampleDocuments } from '../../core/documents/sample-documents'
+import type { PdfFileHandle } from '../../core/files/file-adapter'
+import { useFileAdapter } from '../../core/files/file-adapter-context'
+import { useLocale } from '../../i18n/locale-context'
+import { useActiveDocument, useViewer } from '../../state/viewer-context'
+import { EmptyState } from '../empty-state/EmptyState'
+import { Sidebar } from '../sidebar/Sidebar'
+import { Toolbar } from '../toolbar/Toolbar'
+import { DocumentViewer } from '../viewer/DocumentViewer'
+import { SEARCH_INPUT_ID } from '../viewer/FloatingTools'
+
+export function AppShell() {
+  const { state, actions } = useViewer()
+  const adapter = useFileAdapter()
+  const { t } = useLocale()
+  const active = useActiveDocument()
+  const [dragging, setDragging] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const openFiles = useCallback(
+    (files: PdfFileHandle[]) => {
+      if (files.length > 0) actions.openDocuments(files.map(documentFromFile))
+    },
+    [actions],
+  )
+
+  const openFromDialog = useCallback(async () => {
+    openFiles(await adapter.pickPdfFiles())
+  }, [adapter, openFiles])
+
+  const openSamples = useCallback(() => actions.openDocuments(sampleDocuments), [actions])
+
+  const onlyPdfMessage = t('onlyPdf')
+  useEffect(
+    () =>
+      adapter.watchDrops({
+        onDragEnter: () => setDragging(true),
+        onDragLeave: () => setDragging(false),
+        onDrop: ({ files, rejectedCount }) => {
+          setDragging(false)
+          openFiles(files)
+          if (files.length === 0 && rejectedCount > 0) setNotice(onlyPdfMessage)
+        },
+      }),
+    [adapter, openFiles, onlyPdfMessage],
+  )
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 4000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  // Keyboard shortcuts: Ctrl/⌘ + O open, F search, +/− zoom, 0 reset zoom.
+  const activeId = active?.document.id ?? null
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return
+      const key = event.key.toLowerCase()
+      if (key === 'o') {
+        event.preventDefault()
+        void openFromDialog()
+        return
+      }
+      if (!activeId) return
+      if (key === 'f') {
+        event.preventDefault()
+        const input = document.getElementById(SEARCH_INPUT_ID) as HTMLInputElement | null
+        if (input) {
+          input.focus()
+          input.select()
+        } else {
+          actions.openSearch()
+        }
+      } else if (key === '=' || key === '+') {
+        event.preventDefault()
+        actions.zoomIn(activeId)
+      } else if (key === '-') {
+        event.preventDefault()
+        actions.zoomOut(activeId)
+      } else if (key === '0') {
+        event.preventDefault()
+        actions.setZoom(activeId, 1)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeId, actions, openFromDialog])
+
+  return (
+    <div className="flex h-full flex-col" data-tool={state.tool}>
+      <Toolbar onOpen={openFromDialog} />
+
+      <div className="relative flex min-h-0 flex-1">
+        {active ? (
+          <>
+            <Sidebar document={active.document} view={active.view} />
+            <DocumentViewer key={active.document.id} document={active.document} view={active.view} />
+            {dragging && <DropOverlay label={t('dropToOpen')} />}
+          </>
+        ) : (
+          <EmptyState dragging={dragging} onOpen={openFromDialog} onOpenSamples={openSamples} />
+        )}
+      </div>
+
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4"
+      >
+        {notice && (
+          <p className="rounded-lg bg-ink px-4 py-2 text-sm text-paper shadow-lg">{notice}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Covers the workspace while a file is dragged over a window that already has documents open. */
+function DropOverlay({ label }: { label: string }) {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-40 bg-desk/80 p-6 backdrop-blur-[2px]"
+    >
+      <div className="grid size-full place-items-center rounded-2xl border-2 border-dashed border-accent">
+        <p className="flex items-center gap-3 text-lg font-medium text-accent">
+          <FileText aria-hidden className="size-6" />
+          {label}
+        </p>
+      </div>
+    </div>
+  )
+}

@@ -9,6 +9,8 @@ export interface DocumentView {
   page: number
   /** Bumped when navigation (not scrolling) asks the viewer to move to `page`. */
   jump: number
+  /** Whether the first-view fit to the window width has run. */
+  fitted: boolean
 }
 
 export interface SearchState {
@@ -34,6 +36,7 @@ export type ViewerAction =
   | { type: 'activate'; id: string }
   | { type: 'setZoom'; id: string; zoom: number }
   | { type: 'stepZoom'; id: string; direction: 'in' | 'out' }
+  | { type: 'fitInitialZoom'; id: string; zoom: number }
   | { type: 'pageScrolled'; id: string; page: number }
   | { type: 'goToPage'; id: string; page: number }
   | { type: 'setSidebarOpen'; open: boolean }
@@ -45,7 +48,7 @@ export type ViewerAction =
   | { type: 'setSearchQuery'; query: string }
   | { type: 'setSearchIndex'; index: number }
 
-export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const
+export const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const
 export const MIN_ZOOM = ZOOM_STEPS[0]
 export const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1]
 
@@ -89,7 +92,7 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       const known = new Set(state.documents.map((d) => d.id))
       const added = action.documents.filter((d) => !known.has(d.id))
       const views = { ...state.views }
-      for (const doc of added) views[doc.id] = { zoom: 1, page: 1, jump: 0 }
+      for (const doc of added) views[doc.id] = { zoom: 1, page: 1, jump: 0, fitted: false }
       return {
         ...state,
         documents: [...state.documents, ...added],
@@ -127,6 +130,12 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       const current = state.views[action.id]?.zoom ?? 1
       const zoom = action.direction === 'in' ? nextZoom(current) : previousZoom(current)
       return updateView(state, action.id, { zoom })
+    }
+
+    case 'fitInitialZoom': {
+      if (state.views[action.id]?.fitted) return state
+      const zoom = Math.min(Math.max(action.zoom, MIN_ZOOM), MAX_ZOOM)
+      return updateView(state, action.id, { zoom, fitted: true })
     }
 
     case 'pageScrolled': {

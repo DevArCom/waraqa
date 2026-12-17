@@ -15,6 +15,7 @@ export function ViewerProvider({ children }: { children: ReactNode }) {
       setZoom: (id, zoom) => dispatch({ type: 'setZoom', id, zoom }),
       zoomIn: (id) => dispatch({ type: 'stepZoom', id, direction: 'in' }),
       zoomOut: (id) => dispatch({ type: 'stepZoom', id, direction: 'out' }),
+      fitInitialZoom: (id, zoom) => dispatch({ type: 'fitInitialZoom', id, zoom }),
       pageScrolled: (id, page) => dispatch({ type: 'pageScrolled', id, page }),
       goToPage: (id, page) => dispatch({ type: 'goToPage', id, page }),
       setSidebarOpen: (open) => dispatch({ type: 'setSidebarOpen', open }),

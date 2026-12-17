@@ -1,4 +1,4 @@
-import { A4, type OutlineItem, type PageBlock, type PdfDocument } from './types'
+import { A4, type PageBlock, type PdfDocument } from './types'
 
 /*
  * Sample documents for previewing the shell without real PDFs.
@@ -209,11 +209,3 @@ const meetingNotes: PdfDocument = {
 }
 
 export const sampleDocuments: readonly PdfDocument[] = [readingGuide, productBrief, meetingNotes]
-
-/** Flatten an outline in reading order, keeping each entry's depth. */
-export function flattenOutline(items: OutlineItem[], depth = 0): Array<OutlineItem & { depth: number }> {
-  return items.flatMap((item) => [
-    { ...item, depth },
-    ...flattenOutline(item.children ?? [], depth + 1),
-  ])
-}

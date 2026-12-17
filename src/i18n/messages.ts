@@ -26,6 +26,7 @@ const en = {
 
   showSidebar: 'Show sidebar',
   hideSidebar: 'Hide sidebar',
+  sidebar: 'Sidebar',
   sidebarViews: 'Sidebar views',
   pages: 'Pages',
   contents: 'Contents',
@@ -82,6 +83,7 @@ const ar: Messages = {
 
   showSidebar: 'إظهار الشريط الجانبي',
   hideSidebar: 'إخفاء الشريط الجانبي',
+  sidebar: 'الشريط الجانبي',
   sidebarViews: 'عروض الشريط الجانبي',
   pages: 'الصفحات',
   contents: 'الفهرس',
