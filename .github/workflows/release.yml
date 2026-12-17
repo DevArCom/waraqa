@@ -65,7 +65,7 @@ jobs:
           BODY: |
             Download the installer for your system:
 
-            - **Windows:** `.exe` (setup) or `.msi`
+            - **Windows:** `.exe` (setup, in Arabic or English)
             - **macOS:** `.dmg` (`aarch64` for Apple Silicon, `x64` for Intel)
             - **Linux:** `.AppImage`
 
@@ -94,7 +94,7 @@ jobs:
         include:
           - name: Windows
             platform: windows-latest
-            args: --bundles nsis,msi
+            args: --bundles nsis
           - name: macOS Apple Silicon
             platform: macos-latest
             args: --target aarch64-apple-darwin --bundles app,dmg
