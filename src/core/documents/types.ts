@@ -3,8 +3,8 @@ import type { PdfFileHandle } from '../files/file-adapter'
 export interface OutlineItem {
   id: string
   title: string
-  /** 1-based page the entry points to. */
-  page: number
+  /** 1-based page the entry points to, or null when its destination can't be resolved. */
+  page: number | null
   children?: OutlineItem[]
 }
 

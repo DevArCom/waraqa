@@ -1,0 +1,224 @@
+import type { PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from 'pdfjs-dist'
+import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import type { OutlineItem } from '../documents/types'
+import {
+  PdfOpenError,
+  type OpenedPdf,
+  type PageRenderOptions,
+  type PageSize,
+  type PdfEngine,
+  type RenderJob,
+  type TextLayerJob,
+} from './pdf-engine'
+
+type Pdfjs = typeof import('pdfjs-dist')
+type OutlineNode = Awaited<ReturnType<PDFDocumentProxy['getOutline']>>[number]
+
+/** pdf.js data files copied to /pdfjs by vite-plugin-static-copy (see vite.config.ts). */
+const ASSETS = `${import.meta.env.BASE_URL}pdfjs/`
+
+/** Upper bound for one page bitmap, so high zoom on a HiDPI screen stays within memory. */
+const MAX_CANVAS_PIXELS = 16_777_216
+
+let pdfjsPromise: Promise<Pdfjs> | null = null
+
+/** pdf.js is large; load it the first time a real PDF is opened, not at startup. */
+function loadPdfjs(): Promise<Pdfjs> {
+  pdfjsPromise ??= import('pdfjs-dist')
+    .then((pdfjs) => {
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+      return pdfjs
+    })
+    .catch((error: unknown) => {
+      pdfjsPromise = null
+      throw error
+    })
+  return pdfjsPromise
+}
+
+function cancelledError(): Error {
+  const error = new Error('Rendering cancelled')
+  error.name = 'RenderingCancelledException'
+  return error
+}
+
+function toOpenError(error: unknown): PdfOpenError {
+  const name = error instanceof Error ? error.name : ''
+  if (name === 'PasswordException') return new PdfOpenError('password', error)
+  if (name === 'InvalidPDFException') return new PdfOpenError('invalid', error)
+  return new PdfOpenError('unknown', error)
+}
+
+/** Device pixels per CSS pixel for this page, capped by MAX_CANVAS_PIXELS. */
+function outputRatio(cssWidth: number, cssHeight: number): number {
+  const ratio = window.devicePixelRatio || 1
+  const pixels = cssWidth * cssHeight * ratio * ratio
+  return pixels > MAX_CANVAS_PIXELS ? Math.sqrt(MAX_CANVAS_PIXELS / (cssWidth * cssHeight)) : ratio
+}
+
+async function readPageSizes(doc: PDFDocumentProxy): Promise<PageSize[]> {
+  return Promise.all(
+    Array.from({ length: doc.numPages }, async (_, index) => {
+      const page = await doc.getPage(index + 1)
+      const { width, height } = page.getViewport({ scale: 1 })
+      return { width, height }
+    }),
+  )
+}
+
+async function resolveDestination(doc: PDFDocumentProxy, dest: OutlineNode['dest']): Promise<number | null> {
+  try {
+    const explicit = typeof dest === 'string' ? await doc.getDestination(dest) : dest
+    const target: unknown = explicit?.[0]
+    if (typeof target === 'number' && Number.isInteger(target)) return target + 1
+    if (target && typeof target === 'object') {
+      return (await doc.getPageIndex(target as Parameters<PDFDocumentProxy['getPageIndex']>[0])) + 1
+    }
+  } catch {
+    // A broken destination only disables that one entry.
+  }
+  return null
+}
+
+async function readOutline(doc: PDFDocumentProxy): Promise<OutlineItem[]> {
+  const convert = (nodes: OutlineNode[], parentId: string): Promise<OutlineItem[]> =>
+    Promise.all(
+      nodes.map(async (node, index) => {
+        const id = parentId ? `${parentId}.${index}` : String(index)
+        const children = node.items?.length ? await convert(node.items, id) : []
+        return {
+          id,
+          title: node.title.trim() || '…',
+          page: await resolveDestination(doc, node.dest),
+          children: children.length > 0 ? children : undefined,
+        }
+      }),
+    )
+  return convert((await doc.getOutline()) ?? [], '')
+}
+
+function wrapDocument(
+  pdfjs: Pdfjs,
+  doc: PDFDocumentProxy,
+  pageSizes: PageSize[],
+  outline: OutlineItem[],
+): OpenedPdf {
+  const textCache = new Map<number, Promise<string[]>>()
+
+  return {
+    pageCount: doc.numPages,
+    pageSizes,
+    outline,
+
+    renderPage(pageNumber, canvas, { scale, background, colors }: PageRenderOptions): RenderJob {
+      let task: RenderTask | null = null
+      let cancelled = false
+      const promise = (async () => {
+        const page = await doc.getPage(pageNumber)
+        if (cancelled) throw cancelledError()
+        const viewport = page.getViewport({ scale })
+        const ratio = outputRatio(viewport.width, viewport.height)
+        canvas.width = Math.floor(viewport.width * ratio)
+        canvas.height = Math.floor(viewport.height * ratio)
+        task = page.render({
+          canvas,
+          viewport,
+          transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
+          background,
+          pageColors: colors,
+        })
+        await task.promise
+      })()
+      return {
+        promise,
+        cancel() {
+          cancelled = true
+          task?.cancel()
+        },
+      }
+    },
+
+    renderTextLayer(pageNumber, container, scale): TextLayerJob {
+      let layer: TextLayer | null = null
+      let page: PDFPageProxy | null = null
+      let cancelled = false
+      let currentScale = scale
+      const runs: HTMLElement[] = []
+      // pdf.js positions text in CSS that multiplies by this variable, so
+      // zooming only has to update it; the spans are not rebuilt.
+      const applyScale = () => {
+        if (page) container.style.setProperty('--total-scale-factor', String(currentScale * page.userUnit))
+      }
+      const promise = (async () => {
+        page = await doc.getPage(pageNumber)
+        if (cancelled) throw cancelledError()
+        applyScale()
+        const textContent = await page.getTextContent()
+        if (cancelled) throw cancelledError()
+        layer = new pdfjs.TextLayer({
+          textContentSource: textContent,
+          container,
+          viewport: page.getViewport({ scale }),
+        })
+        await layer.render()
+        runs.push(...layer.textDivs)
+      })()
+      return {
+        promise,
+        runs,
+        setScale(nextScale) {
+          currentScale = nextScale
+          applyScale()
+        },
+        cancel() {
+          cancelled = true
+          layer?.cancel()
+        },
+      }
+    },
+
+    getPageText(pageNumber) {
+      let text = textCache.get(pageNumber)
+      if (!text) {
+        text = doc
+          .getPage(pageNumber)
+          .then((page) => page.getTextContent())
+          .then((content) => content.items.map((item) => ('str' in item ? item.str : '')))
+        textCache.set(pageNumber, text)
+      }
+      return text
+    },
+
+    destroy() {
+      textCache.clear()
+      return doc.loadingTask.destroy()
+    },
+  }
+}
+
+export function createPdfjsEngine(): PdfEngine {
+  return {
+    async open(bytes) {
+      const pdfjs = await loadPdfjs()
+      let doc: PDFDocumentProxy
+      try {
+        doc = await pdfjs.getDocument({
+          data: bytes,
+          cMapUrl: `${ASSETS}cmaps/`,
+          standardFontDataUrl: `${ASSETS}standard_fonts/`,
+          wasmUrl: `${ASSETS}wasm/`,
+          iccUrl: `${ASSETS}iccs/`,
+        }).promise
+      } catch (error) {
+        throw toOpenError(error)
+      }
+      try {
+        const [pageSizes, outline] = await Promise.all([readPageSizes(doc), readOutline(doc)])
+        return wrapDocument(pdfjs, doc, pageSizes, outline)
+      } catch (error) {
+        await doc.loadingTask.destroy()
+        throw toOpenError(error)
+      }
+    },
+  }
+}

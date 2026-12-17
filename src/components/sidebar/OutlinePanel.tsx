@@ -20,7 +20,7 @@ export function OutlinePanel({ document, currentPage }: OutlinePanelProps) {
   const currentId = useMemo(() => {
     let id: string | null = null
     for (const item of flattenOutline(document.outline)) {
-      if (item.page <= currentPage) id = item.id
+      if (item.page !== null && item.page <= currentPage) id = item.id
     }
     return id
   }, [document.outline, currentPage])
@@ -97,14 +97,17 @@ function OutlineNode({ item, depth, currentId, onSelect }: { item: OutlineItem }
         )}
         <button
           type="button"
-          onClick={() => onSelect(item.page)}
+          disabled={item.page === null}
+          onClick={() => item.page !== null && onSelect(item.page)}
           aria-current={current ? 'location' : undefined}
-          className="flex min-w-0 flex-1 items-baseline gap-3 py-1.5 text-start text-[13px] leading-snug"
+          className="flex min-w-0 flex-1 items-baseline gap-3 py-1.5 text-start text-[13px] leading-snug disabled:cursor-default disabled:opacity-60"
         >
           <span dir="auto" className={clsx('flex-1', current && 'font-medium')}>
             {item.title}
           </span>
-          <span className="text-xs tabular-nums text-ink-muted">{formatNumber(item.page)}</span>
+          {item.page !== null && (
+            <span className="text-xs tabular-nums text-ink-muted">{formatNumber(item.page)}</span>
+          )}
         </button>
       </div>
       {children.length > 0 && expanded && (
