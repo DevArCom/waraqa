@@ -30,3 +30,11 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# Build scripts (the helper programs Cargo compiles and runs while building)
+# keep their debug info in release builds too. Without it, some antivirus
+# heuristics, such as Kaspersky's HEUR:Exploit.Win32.Convagent.gen, flag
+# and delete them, and the build fails with "Access is denied". Waraqa
+# itself is built as above.
+[profile.release.build-override]
+debug = true
