@@ -11,6 +11,7 @@ import {
   type TextLayerJob,
   type TextRun,
 } from './pdf-engine'
+import { registerTextLayer } from './text-layer-copy'
 
 type Pdfjs = typeof import('pdfjs-dist')
 type OutlineNode = Awaited<ReturnType<PDFDocumentProxy['getOutline']>>[number]
@@ -59,13 +60,12 @@ function outputRatio(cssWidth: number, cssHeight: number): number {
 }
 
 /**
- * The parts of pdf.js's viewer that make text selection behave: while the
+ * The part of pdf.js's viewer that makes text selection behave: while the
  * pointer is down the layer is marked `selecting`, which stretches the
  * end-of-content block over the page so dragging across blank space doesn't
- * jump the selection; and copied text is normalised (ligatures and Arabic
- * presentation forms become plain letters).
+ * jump the selection. (Copying is handled by text-layer-copy.ts.)
  */
-function bindSelection(pdfjs: Pdfjs, container: HTMLElement, signal: AbortSignal) {
+function bindSelection(container: HTMLElement, signal: AbortSignal) {
   const end = document.createElement('div')
   end.className = 'endOfContent'
   container.append(end)
@@ -74,17 +74,6 @@ function bindSelection(pdfjs: Pdfjs, container: HTMLElement, signal: AbortSignal
   const stopSelecting = () => container.classList.remove('selecting')
   document.addEventListener('pointerup', stopSelecting, { signal })
   window.addEventListener('blur', stopSelecting, { signal })
-
-  container.addEventListener(
-    'copy',
-    (event) => {
-      const text = document.getSelection()?.toString()
-      if (!text || !event.clipboardData) return
-      event.clipboardData.setData('text/plain', normalizeCopiedText(pdfjs, text))
-      event.preventDefault()
-    },
-    { signal },
-  )
 }
 
 /**
@@ -99,6 +88,20 @@ function normalizeCopiedText(pdfjs: Pdfjs, text: string): string {
   return normalized
     .replace(ARABIC_PRESENTATION_FORMS, (forms) => forms.normalize('NFKC'))
     .replaceAll('\0', '')
+}
+
+function toTextRuns(content: TextContent): TextRun[] {
+  return content.items.map((item): TextRun => {
+    if (!('str' in item)) return { text: '', dir: 'ltr', x: 0, y: 0, width: 0, height: 0 }
+    return {
+      text: item.str,
+      dir: item.dir === 'rtl' ? 'rtl' : 'ltr',
+      x: item.transform[4],
+      y: item.transform[5],
+      width: item.width,
+      height: item.height,
+    }
+  })
 }
 
 async function readPageSizes(doc: PDFDocumentProxy): Promise<PageSize[]> {
@@ -206,6 +209,7 @@ function wrapDocument(
         if (page) container.style.setProperty('--total-scale-factor', String(currentScale * page.userUnit))
       }
       const listeners = new AbortController()
+      let unregister: (() => void) | null = null
       const promise = (async () => {
         page = await doc.getPage(pageNumber)
         if (cancelled) throw cancelledError()
@@ -219,7 +223,12 @@ function wrapDocument(
         })
         await layer.render()
         runs.push(...layer.textDivs)
-        bindSelection(pdfjs, container, listeners.signal)
+        bindSelection(container, listeners.signal)
+        unregister = registerTextLayer(container, {
+          runs: toTextRuns(content),
+          elements: layer.textDivs,
+          normalize: (text) => normalizeCopiedText(pdfjs, text),
+        })
       })()
       return {
         promise,
@@ -232,6 +241,7 @@ function wrapDocument(
           cancelled = true
           layer?.cancel()
           listeners.abort()
+          unregister?.()
           container.classList.remove('selecting')
           container.replaceChildren()
         },
@@ -239,18 +249,7 @@ function wrapDocument(
     },
 
     async getPageText(pageNumber) {
-      const content = await textContent(pageNumber)
-      return content.items.map((item): TextRun => {
-        if (!('str' in item)) return { text: '', dir: 'ltr', x: 0, y: 0, width: 0, height: 0 }
-        return {
-          text: item.str,
-          dir: item.dir === 'rtl' ? 'rtl' : 'ltr',
-          x: item.transform[4],
-          y: item.transform[5],
-          width: item.width,
-          height: item.height,
-        }
-      })
+      return toTextRuns(await textContent(pageNumber))
     },
 
     destroy() {

@@ -1,22 +1,15 @@
 import type { MatchPart, SearchMatch } from '../documents/search'
 import type { TextRun } from '../pdf/pdf-engine'
-import { isRightToLeftChar, toVisual, visualOrder } from '../text/bidi'
+import { isRightToLeftChar, toVisual } from '../text/bidi'
+import { groupLines, isRightToLeftLine, visualCharacters, type PlacedRun } from '../text/lines'
 import { foldChar, foldQuery } from '../text/normalize'
 
 /*
  * Search inside PDF pages.
  *
- * PDFs don't store text in reading order. Arabic in particular is often
- * written glyph by glyph in the order it sits on the page (left to right),
- * and the engine can only put short runs back into reading order, so a
- * page's runs mix both orders. Searching the runs as they come would miss
- * most Arabic words.
- *
- * Instead each line is rebuilt the way it looks: runs are grouped into
- * lines by their baseline, laid out left to right by position, and each
- * run is turned back into display order. The query is converted to display
- * order too, and matched against that. This works the same whether a PDF
- * stores text in visual order (Chrome, Google Docs) or reading order (Word).
+ * Each line is rebuilt the way it looks on the page (see text/lines.ts),
+ * folded for searching, and the query is converted to display order too,
+ * so Arabic words are found whatever order the PDF stores them in.
  */
 
 interface IndexedLine {
@@ -34,57 +27,33 @@ export interface PageTextIndex {
 }
 
 export interface PreparedQuery {
-  /** The folded query in display order, inside a right-to-left line… */
-  inRtlLine: string
+  /** The folded query in display order, as it can appear inside a right-to-left line… */
+  inRtlLine: readonly string[]
   /** …and inside a left-to-right line. */
-  inLtrLine: string
+  inLtrLine: readonly string[]
 }
 
 export function prepareQuery(query: string): PreparedQuery | null {
   const folded = foldQuery(query)
   if (!folded) return null
-  return { inRtlLine: toVisual(folded, true), inLtrLine: toVisual(folded, false) }
-}
-
-interface PlacedRun {
-  run: TextRun
-  index: number
+  // Numbers show differently after Arabic letters (35% as %35, 2026-12-17
+  // as 17-12-2026), so also look for the query as it shows there: placed
+  // after an alef, which ends up last in display order.
+  const afterArabic = toVisual(`\u0627${folded}`, true).slice(0, -1)
+  return {
+    inRtlLine: [...new Set([toVisual(folded, true), afterArabic])],
+    inLtrLine: [toVisual(folded, false)],
+  }
 }
 
 export function indexPageText(runs: readonly TextRun[]): PageTextIndex {
-  const placed = runs
-    .map((run, index) => ({ run, index }))
-    .filter(({ run }) => run.text.length > 0)
-    .sort((a, b) => b.run.y - a.run.y || a.run.x - b.run.x)
-
-  // Group runs whose baselines are within half a line height of each other.
-  const lines: PlacedRun[][] = []
-  let current: PlacedRun[] = []
-  let baseline = 0
-  let tolerance = 0
-  for (const item of placed) {
-    if (current.length > 0 && Math.abs(item.run.y - baseline) <= tolerance) {
-      current.push(item)
-      continue
-    }
-    if (current.length > 0) lines.push(current)
-    current = [item]
-    baseline = item.run.y
-    tolerance = Math.max(1, item.run.height * 0.5)
-  }
-  if (current.length > 0) lines.push(current)
-
-  return { lines: lines.map(buildLine) }
+  return { lines: groupLines(runs).map(indexLine) }
 }
 
-function buildLine(items: PlacedRun[]): IndexedLine {
-  items.sort((a, b) => a.run.x - b.run.x)
+function indexLine(line: PlacedRun[]): IndexedLine {
   let text = ''
   const runs: number[] = []
   const offsets: number[] = []
-  let rightToLeft = 0
-  let leftToRight = 0
-  let previousEnd = Number.NEGATIVE_INFINITY
 
   const push = (char: string, run: number, offset: number) => {
     if (char === ' ' && (text === '' || text.endsWith(' '))) return
@@ -93,30 +62,19 @@ function buildLine(items: PlacedRun[]): IndexedLine {
     offsets.push(offset)
   }
 
-  for (const { run, index } of items) {
-    // Some PDFs leave the gap between words without a space character.
-    const gap = run.x - previousEnd
-    if (gap > run.height * 0.25 && !/^\s/.test(run.text)) push(' ', -1, 0)
-    previousEnd = run.x + run.width
-
-    for (const offset of visualOrder(run.text, run.dir === 'rtl')) {
-      const char = run.text[offset]
-      const rtl = isRightToLeftChar(char)
-      if (rtl) rightToLeft++
-      else if (/\p{L}/u.test(char)) leftToRight++
-      let folded = foldChar(char)
-      // A ligature such as ﻻ folds to two letters in reading order; on the
-      // page they read right to left, so store them reversed.
-      if (rtl && folded.length > 1) folded = [...folded].reverse().join('')
-      for (const unit of folded) push(unit, index, offset)
-    }
+  for (const { char, run, offset } of visualCharacters(line)) {
+    let folded = foldChar(char)
+    // A ligature such as ﻻ folds to two letters in reading order; on the
+    // page they read right to left, so store them reversed.
+    if (folded.length > 1 && isRightToLeftChar(char)) folded = [...folded].reverse().join('')
+    for (const unit of folded) push(unit, run, offset)
   }
 
   return {
     text: text.trimEnd(),
     runs: Int32Array.from(runs),
     offsets: Int32Array.from(offsets),
-    rtl: rightToLeft > leftToRight,
+    rtl: isRightToLeftLine(line),
   }
 }
 
@@ -124,17 +82,19 @@ function buildLine(items: PlacedRun[]): IndexedLine {
 export function searchPage(index: PageTextIndex, query: PreparedQuery, page: number): SearchMatch[] {
   const matches: SearchMatch[] = []
   index.lines.forEach((line, lineIndex) => {
-    const needle = line.rtl ? query.inRtlLine : query.inLtrLine
-    const starts: number[] = []
-    for (let at = line.text.indexOf(needle); at !== -1; at = line.text.indexOf(needle, at + needle.length)) {
-      starts.push(at)
+    // Every form of the query has the same length, so matches are keyed by start.
+    const found = new Map<number, number>()
+    for (const needle of line.rtl ? query.inRtlLine : query.inLtrLine) {
+      for (let at = line.text.indexOf(needle); at !== -1; at = line.text.indexOf(needle, at + needle.length)) {
+        if (!found.has(at)) found.set(at, at + needle.length)
+      }
     }
-    if (line.rtl) starts.reverse()
+    const starts = [...found.keys()].sort((a, b) => (line.rtl ? b - a : a - b))
     for (const start of starts) {
       matches.push({
         page,
         key: `${page}:${lineIndex}:${start}`,
-        parts: partsOf(line, start, start + needle.length),
+        parts: partsOf(line, start, found.get(start) ?? start),
       })
     }
   })
