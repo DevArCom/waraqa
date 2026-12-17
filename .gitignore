@@ -1,0 +1,50 @@
+# ── Dependencies ─────────────────────────────
+node_modules/
+.pnpm-store/
+
+# ── Vite / frontend build output ────────────
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# ── Tauri / Rust ─────────────────────────────
+src-tauri/target/
+target/
+src-tauri/gen/schemas/
+**/*.rs.bk
+*.pdb
+
+# ── Logs ─────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Environment & secrets ────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Caches & tooling ─────────────────────────
+.cache/
+.eslintcache
+coverage/
+*.tsbuildinfo
+
+# ── Editors & OS ─────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+desktop.ini
