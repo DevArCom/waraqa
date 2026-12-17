@@ -10,6 +10,8 @@
 
 <p><b>A light, fast, local-first PDF reader for Arabic and English, as a web app and a desktop app built with Tauri v2.</b></p>
 
+[![Download Waraqa for Windows, macOS and Linux](https://img.shields.io/badge/Download-Windows_%7C_macOS_%7C_Linux-F4C430?style=for-the-badge&logo=github&logoColor=white&labelColor=2D5B8C)](https://github.com/DevArCom/waraqa/releases/latest)
+
 ![Status: early development](https://img.shields.io/badge/status-early_development-F4C430?style=flat-square&labelColor=2D5B8C)
 ![Web and Desktop](https://img.shields.io/badge/Web_%2B_Desktop-2D5B8C?style=flat-square)
 ![Tauri v2](https://img.shields.io/badge/Tauri_v2-2D5B8C?style=flat-square&logo=tauri&logoColor=white)
@@ -43,7 +45,22 @@ Open an Arabic PDF exported from Chrome or Google Docs in many readers and searc
 
 Also included: several PDFs open in tabs, drag and drop, page thumbnails, the document's table of contents, zoom, and go to page.
 
+## Download
+
+Ready-to-install builds of the latest version are on the **[Releases page](https://github.com/DevArCom/waraqa/releases/latest)**. Nothing to build:
+
+| System | File |
+|---|---|
+| Windows | `Waraqa_<version>_x64-setup.exe`, an installer in Arabic or English |
+| macOS, Apple Silicon | `Waraqa_<version>_aarch64.dmg` |
+| macOS, Intel | `Waraqa_<version>_x64.dmg` |
+| Linux | `Waraqa_<version>_amd64.AppImage`: make it executable, then run it |
+
+The installers are not code-signed yet, so Windows SmartScreen or macOS Gatekeeper may warn you the first time you open Waraqa.
+
 ## Quick start
+
+To run Waraqa from source, or build it yourself:
 
 **Requirements:** [Node.js](https://nodejs.org/) 20.19+ or 22.12+. The desktop app also needs [Rust](https://www.rust-lang.org/tools/install) 1.92+ and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
 

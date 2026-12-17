@@ -10,6 +10,8 @@
 
 <p dir="rtl"><b>قارئ PDF خفيف وسريع يعمل محلياً (Local-First)، كنسخة ويب وتطبيق سطح مكتب عبر Tauri v2، للعربية والإنجليزية.</b></p>
 
+[![Download Waraqa for Windows, macOS and Linux](https://img.shields.io/badge/Download-Windows_%7C_macOS_%7C_Linux-F4C430?style=for-the-badge&logo=github&logoColor=white&labelColor=2D5B8C)](https://github.com/DevArCom/waraqa/releases/latest)
+
 ![Status: early development](https://img.shields.io/badge/status-early_development-F4C430?style=flat-square&labelColor=2D5B8C)
 ![Web and Desktop](https://img.shields.io/badge/Web_%2B_Desktop-2D5B8C?style=flat-square)
 ![Tauri v2](https://img.shields.io/badge/Tauri_v2-2D5B8C?style=flat-square&logo=tauri&logoColor=white)
@@ -45,7 +47,22 @@
 
 وأيضاً: فتح عدة ملفات في تبويبات، والسحب والإفلات، وصور مصغّرة للصفحات، وجدول محتويات المستند، والتكبير، والانتقال إلى صفحة محددة.
 
+## التنزيل
+
+ملفات التثبيت الجاهزة لآخر إصدار موجودة في **[صفحة الإصدارات](https://github.com/DevArCom/waraqa/releases/latest)**، دون حاجة لبناء المشروع من المصدر:
+
+| النظام | الملف |
+|---|---|
+| Windows | `Waraqa_<version>_x64-setup.exe`، برنامج تثبيت بالعربية أو الإنجليزية |
+| macOS بمعالج Apple Silicon | `Waraqa_<version>_aarch64.dmg` |
+| macOS بمعالج Intel | `Waraqa_<version>_x64.dmg` |
+| Linux | `Waraqa_<version>_amd64.AppImage`: اجعله قابلاً للتشغيل ثم شغّله |
+
+ملفات التثبيت غير موقّعة رقمياً بعد، لذلك قد يظهر تحذير من Windows SmartScreen أو macOS Gatekeeper عند فتح ورقة أول مرة.
+
 ## التشغيل السريع
+
+لتشغيل ورقة من المصدر أو بنائها بنفسك:
 
 **المتطلبات:** [Node.js](https://nodejs.org/) بالإصدار 20.19 أو أحدث، أو 22.12 أو أحدث. وتحتاج نسخة سطح المكتب أيضاً إلى [Rust](https://www.rust-lang.org/tools/install) بالإصدار 1.92 أو أحدث، وإلى [متطلبات Tauri](https://v2.tauri.app/start/prerequisites/) الخاصة بنظام تشغيلك.
 
