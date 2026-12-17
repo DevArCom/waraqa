@@ -22,6 +22,11 @@ const en = {
   switchLanguage: 'Switch to Arabic',
   languageShort: 'ع',
   darkMode: 'Switch to dark mode',
+  pagesInDark: 'Pages in dark mode',
+  darkReading: 'Dark reading',
+  darkReadingHint: 'Pages turn dark like the app, and colours keep their hue.',
+  whitePaper: 'White paper',
+  whitePaperHint: 'Pages keep their original colours.',
   lightMode: 'Switch to light mode',
 
   showSidebar: 'Show sidebar',
@@ -91,6 +96,11 @@ const ar: Messages = {
   switchLanguage: 'التبديل إلى الإنجليزية',
   languageShort: 'EN',
   darkMode: 'التبديل إلى الوضع الليلي',
+  pagesInDark: 'الصفحات في الوضع الليلي',
+  darkReading: 'وضع القراءة الداكن',
+  darkReadingHint: 'تصبح الصفحة داكنة مثل التطبيق، وتحتفظ الألوان بدرجاتها.',
+  whitePaper: 'الورقة البيضاء',
+  whitePaperHint: 'تبقى الصفحة بألوانها الأصلية.',
   lightMode: 'التبديل إلى الوضع النهاري',
 
   showSidebar: 'إظهار الشريط الجانبي',

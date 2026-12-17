@@ -172,7 +172,7 @@ function wrapDocument(
     pageSizes,
     outline,
 
-    renderPage(pageNumber, canvas, { scale, background, colors }: PageRenderOptions): RenderJob {
+    renderPage(pageNumber, canvas, { scale, background }: PageRenderOptions): RenderJob {
       let task: RenderTask | null = null
       let cancelled = false
       const promise = (async () => {
@@ -187,7 +187,6 @@ function wrapDocument(
           viewport,
           transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0],
           background,
-          pageColors: colors,
         })
         await task.promise
       })()

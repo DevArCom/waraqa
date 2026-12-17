@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Accessible name; also shown as the native tooltip. */
   label: string
   /** For toggles: renders aria-pressed and the pressed style. */
   pressed?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function IconButton({ label, pressed, className, children, ...rest }: IconButtonProps) {

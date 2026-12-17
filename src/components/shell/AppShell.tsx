@@ -11,6 +11,7 @@ import { EmptyState } from '../empty-state/EmptyState'
 import { Sidebar } from '../sidebar/Sidebar'
 import { Toolbar } from '../toolbar/Toolbar'
 import { DocumentViewer } from '../viewer/DocumentViewer'
+import { PageFilters } from '../../theme/PageFilters'
 import { SEARCH_INPUT_ID } from '../viewer/FloatingTools'
 
 export function AppShell() {
@@ -95,6 +96,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-full flex-col" data-tool={state.tool}>
+      <PageFilters />
       <Toolbar onOpen={openFromDialog} />
 
       <div className="relative flex min-h-0 flex-1">

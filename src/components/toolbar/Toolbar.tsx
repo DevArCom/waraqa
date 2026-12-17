@@ -2,6 +2,7 @@ import { FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-rea
 import { useLocale } from '../../i18n/locale-context'
 import { useActiveDocument, useViewer } from '../../state/viewer-context'
 import { useTheme } from '../../theme/theme-context'
+import { DarkPagesMenu } from './DarkPagesMenu'
 import { WaraqaMark } from '../brand/WaraqaMark'
 import { IconButton, ToolbarSeparator } from '../ui/IconButton'
 import { FileTabs } from './FileTabs'
@@ -79,6 +80,7 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
       >
         {t('languageShort')}
       </button>
+      {theme === 'dark' && <DarkPagesMenu />}
       <IconButton label={theme === 'dark' ? t('lightMode') : t('darkMode')} onClick={toggleTheme}>
         {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
       </IconButton>

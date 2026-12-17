@@ -1,8 +1,7 @@
 import { useEffect, type RefObject } from 'react'
 import { isCancellation } from '../../core/pdf/pdf-engine'
 import { getOpenedPdf } from '../../core/pdf/pdf-session'
-import { pageColorsFor } from '../../theme/page-colors'
-import { useTheme } from '../../theme/theme-context'
+import { PAGE_PAPER } from '../../theme/page-colors'
 
 interface PageCanvasOptions {
   documentId: string
@@ -17,16 +16,17 @@ interface PageCanvasOptions {
  * Draws a PDF page into a canvas inside `host`.
  *
  * Each render goes into a new canvas that replaces the old one only when it
- * is finished, so zooming or switching theme never flashes a blank page: the
- * previous bitmap stays (stretched to the new size) until the sharp one is
- * ready.
+ * is finished, so zooming never flashes a blank page: the previous bitmap
+ * stays (stretched to the new size) until the sharp one is ready.
+ *
+ * Pages are always drawn in their own colours; dark mode recolours the
+ * canvas with a CSS filter (see theme/page-colors.ts), so switching theme
+ * doesn't draw anything again.
  */
 export function usePageCanvas(
   host: RefObject<HTMLElement | null>,
   { documentId, pageNumber, scale, active }: PageCanvasOptions,
 ) {
-  const { theme } = useTheme()
-
   useEffect(() => {
     const element = host.current
     if (!element) return
@@ -39,8 +39,8 @@ export function usePageCanvas(
 
     let live = true
     const canvas = document.createElement('canvas')
-    canvas.className = 'absolute inset-0 size-full'
-    const job = pdf.renderPage(pageNumber, canvas, { scale, ...pageColorsFor(theme) })
+    canvas.className = 'pdf-canvas absolute inset-0 size-full'
+    const job = pdf.renderPage(pageNumber, canvas, { scale, background: PAGE_PAPER })
     job.promise.then(
       () => {
         if (!live) return freeCanvas(canvas)
@@ -56,7 +56,7 @@ export function usePageCanvas(
       live = false
       job.cancel()
     }
-  }, [host, documentId, pageNumber, scale, theme, active])
+  }, [host, documentId, pageNumber, scale, active])
 }
 
 function freeCanvas(canvas: HTMLCanvasElement) {

@@ -14,22 +14,11 @@ export interface PageSize {
   height: number
 }
 
-/** Colours to paint the page with instead of its own; used by dark mode. */
-export interface PageColors {
-  background: string
-  foreground: string
-}
-
 export interface PageRenderOptions {
   /** CSS pixels per PDF point. Device pixel ratio is handled by the engine. */
   scale: number
-  /** Paper colour under transparent areas. Leave unset with `colors`. */
+  /** Paper colour under transparent areas. */
   background?: string
-  /**
-   * Recolour the finished page by brightness: black becomes `foreground`,
-   * white becomes `background` (images included).
-   */
-  colors?: PageColors
 }
 
 export interface RenderJob {

@@ -79,7 +79,7 @@ function PageThumbnail({ document, page, pageNumber, current, scrollRoot }: Page
       dir={document.dir}
       style={{ aspectRatio: `${page.width} / ${page.height}`, '--thumbnail-width': `${THUMBNAIL_WIDTH}px` } as CSSProperties}
       className={clsx(
-        'relative flex w-(--thumbnail-width) flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper shadow-page transition-shadow',
+        'page-surface relative flex w-(--thumbnail-width) flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper shadow-page transition-shadow',
         page.content && 'px-3 pb-3 pt-4',
         current
           ? 'ring-2 ring-accent ring-offset-2 ring-offset-chrome'

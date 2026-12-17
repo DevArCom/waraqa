@@ -40,6 +40,27 @@
   color-scheme: dark;
 }
 
+/*
+ * PDF pages in dark mode (the choice is data-dark-pages on <html>).
+ * Dark reading recolours each drawn page with the filter in
+ * theme/PageFilters.tsx; white paper leaves pages as printed, so page
+ * surfaces keep the light theme's paper, ink and highlights.
+ */
+.dark[data-dark-pages="reading"] .pdf-canvas {
+  filter: url(#waraqa-dark-reading);
+}
+
+.dark[data-dark-pages="paper"] .page-surface {
+  --paper: #fcfcfa;
+  --ink: #1c2430;
+  --ink-muted: #576170;
+  --line: #d3d8cf;
+  --accent: #2d5b8c;
+  --accent-soft: #dce6f1;
+  --marker: #f2c94c;
+  color-scheme: light;
+}
+
 @theme inline {
   --color-desk: var(--desk);
   --color-chrome: var(--chrome);

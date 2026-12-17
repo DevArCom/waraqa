@@ -135,7 +135,7 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
                 height: Math.round(page.height * scale),
                 fontSize: 16 * view.zoom,
               }}
-              className="relative shrink-0 scroll-mt-6 overflow-hidden rounded-[2px] bg-paper shadow-page"
+              className="page-surface relative shrink-0 scroll-mt-6 overflow-hidden rounded-[2px] bg-paper shadow-page"
             >
               {page.content ? (
                 <PageText
