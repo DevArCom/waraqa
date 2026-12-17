@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { AppShell } from './components/shell/AppShell'
+import { ConfirmProvider } from './components/ui/ConfirmProvider'
 import type { FileAdapter } from './core/files/file-adapter'
 import { FileAdapterContext } from './core/files/file-adapter-context'
 import { LocaleProvider } from './i18n/LocaleProvider'
 import { isDesktopShell } from './lib/platform'
+import { EditsProvider } from './state/EditsProvider'
 import { ViewerProvider } from './state/ViewerProvider'
 import { ThemeProvider } from './theme/ThemeProvider'
 
@@ -22,7 +24,11 @@ export function App({ fileAdapter }: { fileAdapter: FileAdapter }) {
       <LocaleProvider>
         <FileAdapterContext value={fileAdapter}>
           <ViewerProvider>
-            <AppShell />
+            <EditsProvider>
+              <ConfirmProvider>
+                <AppShell />
+              </ConfirmProvider>
+            </EditsProvider>
           </ViewerProvider>
         </FileAdapterContext>
       </LocaleProvider>

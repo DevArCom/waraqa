@@ -29,7 +29,7 @@ export function useDocumentLoader() {
           }
           actions.documentLoaded(
             id,
-            pdf.pageSizes.map(({ width, height }) => ({ width, height })),
+            pdf.pageSizes.map(({ width, height, transform }) => ({ width, height, transform })),
             pdf.outline,
           )
         } catch (error) {

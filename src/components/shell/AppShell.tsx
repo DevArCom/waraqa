@@ -6,6 +6,7 @@ import type { PdfFileHandle } from '../../core/files/file-adapter'
 import { useFileAdapter } from '../../core/files/file-adapter-context'
 import { useLocale } from '../../i18n/locale-context'
 import { useDocumentLoader } from '../../state/useDocumentLoader'
+import { useUnsavedGuard } from '../../state/useUnsavedGuard'
 import { useActiveDocument, useViewer } from '../../state/viewer-context'
 import { EmptyState } from '../empty-state/EmptyState'
 import { Sidebar } from '../sidebar/Sidebar'
@@ -22,6 +23,7 @@ export function AppShell() {
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const { unlock } = useDocumentLoader()
+  useUnsavedGuard()
 
   const openFiles = useCallback(
     (files: PdfFileHandle[]) => {
@@ -98,7 +100,10 @@ export function AppShell() {
   }, [activeId, actions, openFromDialog])
 
   return (
-    <div className="flex h-full flex-col" data-tool={state.tool}>
+    <div
+      className="flex h-full flex-col"
+      data-tool={active?.document.source.kind === 'file' ? state.tool : 'none'}
+    >
       <PageFilters />
       <Toolbar onOpen={openFromDialog} />
 

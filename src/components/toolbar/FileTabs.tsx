@@ -3,11 +3,15 @@ import { FileText, X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { useLocale } from '../../i18n/locale-context'
 import { formatBytes } from '../../lib/format'
+import { useEdits } from '../../state/edits-context'
+import { useCloseDocument } from '../../state/useCloseDocument'
 import { useViewer } from '../../state/viewer-context'
 
 /** One tab per open document. Arrow keys move between tabs in reading direction. */
 export function FileTabs() {
   const { state, actions } = useViewer()
+  const edits = useEdits()
+  const closeDocument = useCloseDocument()
   const { t, dir, formatNumber } = useLocale()
   const tabRefs = useRef(new Map<string, HTMLButtonElement>())
   const { documents, activeId } = state
@@ -42,6 +46,7 @@ export function FileTabs() {
     >
       {documents.map((doc, index) => {
         const active = doc.id === activeId
+        const unsaved = edits.state.documents[doc.id]?.dirty ?? false
         return (
           <div
             key={doc.id}
@@ -63,14 +68,16 @@ export function FileTabs() {
               aria-selected={active}
               aria-controls="document-view"
               tabIndex={active ? 0 : -1}
-              title={`${doc.name}\n${formatBytes(doc.sizeBytes, formatNumber)}`}
+              title={[doc.name, formatBytes(doc.sizeBytes, formatNumber), unsaved && t('unsavedChanges')]
+                .filter(Boolean)
+                .join('\n')}
               onClick={() => actions.activateDocument(doc.id)}
               onMouseDown={(event) => {
                 // Middle click closes, as in a browser; stop it from starting autoscroll.
                 if (event.button === 1) event.preventDefault()
               }}
               onAuxClick={(event) => {
-                if (event.button === 1) actions.closeDocument(doc.id)
+                if (event.button === 1) void closeDocument(doc.id)
               }}
               onKeyDown={(event) => onTabKeyDown(event, index)}
               className="flex h-full min-w-0 items-center gap-2 rounded-md pe-1 ps-2.5 text-[13px]"
@@ -82,13 +89,18 @@ export function FileTabs() {
               <span dir="auto" className="truncate">
                 {doc.name.replace(/\.pdf$/i, '')}
               </span>
+              {unsaved && (
+                <span className="size-1.5 shrink-0 rounded-full bg-accent">
+                  <span className="sr-only">{t('unsavedChanges')}</span>
+                </span>
+              )}
             </button>
             <button
               type="button"
               tabIndex={active ? 0 : -1}
               aria-label={t('closeDocument', { name: doc.name })}
               title={t('closeDocument', { name: doc.name })}
-              onClick={() => actions.closeDocument(doc.id)}
+              onClick={() => void closeDocument(doc.id)}
               className={clsx(
                 'me-1 grid size-5 shrink-0 place-items-center rounded text-ink-muted hover:bg-line hover:text-ink',
                 !active && 'opacity-0 focus-visible:opacity-100 group-hover:opacity-100',

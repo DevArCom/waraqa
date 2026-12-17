@@ -1,4 +1,5 @@
 import type { PdfFileHandle } from '../files/file-adapter'
+import type { Matrix } from '../edits/geometry'
 import type { PdfOpenFailure } from '../pdf/pdf-engine'
 
 export interface OutlineItem {
@@ -28,6 +29,8 @@ export interface PageInfo {
   /** Page size in PDF points (1/72 inch), with the page's rotation applied. */
   width: number
   height: number
+  /** Real PDFs only: from PDF user space to the page's view at scale 1 (see PageSize). */
+  transform?: Matrix
   /** Sample documents only. Real PDF pages are drawn by the PDF engine. */
   content?: PageContent
 }

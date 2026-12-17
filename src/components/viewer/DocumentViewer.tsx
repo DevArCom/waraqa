@@ -1,13 +1,26 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { SearchMatch } from '../../core/documents/search'
 import { PX_PER_POINT, type PdfDocument } from '../../core/documents/types'
+import {
+  noteIconSize,
+  pdfPointToView,
+  pdfRectToView,
+  unionViewRects,
+  type Matrix,
+  type ViewRect,
+} from '../../core/edits/geometry'
+import type { Annotation, Highlight, Note } from '../../core/edits/types'
 import { useLocale } from '../../i18n/locale-context'
+import { useDocumentEdits, useEdits } from '../../state/edits-context'
 import { useViewer } from '../../state/viewer-context'
 import type { DocumentView } from '../../state/viewer-state'
+import { AnnotationOverlay } from './AnnotationOverlay'
 import { DocumentStatusView } from './DocumentStatusView'
 import { FloatingTools } from './FloatingTools'
+import { NotePopover } from './NotePopover'
 import { PageText } from './PageView'
 import { PdfPage } from './PdfPage'
+import { useAnnotationPointer } from './useAnnotationPointer'
 import { useSearchMatches } from './useSearchMatches'
 
 const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
@@ -26,6 +39,65 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
   const pageRefs = useRef<Array<HTMLElement | null>>([])
   const { search } = state
   const ready = document.status.state === 'ready'
+  const scale = PX_PER_POINT * view.zoom
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  // Highlights and notes: only on real PDFs, not the sample documents.
+  const editable = document.source.kind === 'file'
+  const { state: editsState, actions: edits } = useEdits()
+  const { annotations } = useDocumentEdits(document.id)
+  const annotationsByPage = useMemo(() => {
+    const byPage = new Map<number, Annotation[]>()
+    for (const annotation of annotations) {
+      const list = byPage.get(annotation.page)
+      if (list) list.push(annotation)
+      else byPage.set(annotation.page, [annotation])
+    }
+    return byPage
+  }, [annotations])
+
+  // The highlight or note being edited; a new note is dropped if left empty.
+  const [editor, setEditor] = useState<{ id: string; isNew: boolean } | null>(null)
+  const editing = editor
+    ? annotations.find((a): a is Highlight | Note => a.id === editor.id && a.kind !== 'signature')
+    : undefined
+  const openEditor = useCallback((annotation: Highlight | Note, isNew = false) => {
+    setEditor({ id: annotation.id, isNew })
+  }, [])
+  const closeEditor = useCallback(() => {
+    if (editor?.isNew && editing?.kind === 'note' && !editing.note.trim()) edits.remove(document.id, editing.id)
+    setEditor(null)
+  }, [editor, editing, edits, document.id])
+
+  useAnnotationPointer(scrollRef, {
+    enabled: editable && ready,
+    document,
+    scale,
+    tool: state.tool,
+    color: editsState.color,
+    annotations,
+    editing: editor !== null,
+    onCreate: (list) => edits.add(document.id, list),
+    onOpen: openEditor,
+  })
+
+  // The list of notes asked to show one: scroll to it, flash it, open it.
+  const [flashId, setFlashId] = useState<string | null>(null)
+  const showAnnotation = useEffectEvent((documentId: string, id: string) => {
+    const target = annotations.find((a) => a.id === id)
+    if (documentId !== document.id || !target) return
+    scrollRef.current
+      ?.querySelector(`[data-annotation-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    setFlashId(id)
+    if (target.kind !== 'signature') setEditor({ id, isNew: false })
+  })
+  useEffect(() => edits.onFocus((documentId, id) => showAnnotation(documentId, id)), [edits])
+  useEffect(() => {
+    if (!flashId) return
+    const timer = setTimeout(() => setFlashId(null), 1300)
+    return () => clearTimeout(timer)
+  }, [flashId])
 
   const { matches, searching } = useSearchMatches(document, search.open ? search.query : '')
   const activeMatch = search.open ? matches[search.index] : undefined
@@ -109,7 +181,7 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
   }
 
   const total = document.pages.length
-  const scale = PX_PER_POINT * view.zoom
+  const editingTransform = editing ? document.pages[editing.page - 1]?.transform : undefined
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
@@ -121,7 +193,7 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
         className="min-h-0 flex-1 overflow-auto outline-none"
       >
         {/* w-max + min-w-full: centred when the pages fit, scrollable when zoomed wider. */}
-        <div className="flex w-max min-w-full flex-col items-center gap-6 px-6 pb-28 pt-8">
+        <div ref={contentRef} className="relative flex w-max min-w-full flex-col items-center gap-6 px-6 pb-28 pt-8">
           {document.pages.map((page, index) => (
             <article
               key={index}
@@ -155,11 +227,41 @@ export function DocumentViewer({ document, view, onUnlock }: DocumentViewerProps
                   activeMatchKey={activeMatch?.page === index + 1 ? activeMatch.key : undefined}
                 />
               )}
+              {editable && page.transform && (
+                <AnnotationOverlay
+                  annotations={annotationsByPage.get(index + 1) ?? NO_ANNOTATIONS}
+                  transform={page.transform}
+                  scale={scale}
+                  flashId={flashId}
+                  onOpen={openEditor}
+                />
+              )}
             </article>
           ))}
+          {editing && editingTransform && (
+            <NotePopover
+              key={editing.id}
+              documentId={document.id}
+              annotation={editing}
+              box={annotationBox(editing, editingTransform, scale)}
+              container={contentRef}
+              onClose={closeEditor}
+            />
+          )}
         </div>
       </main>
-      <FloatingTools matchCount={matches.length} searching={searching} />
+      <FloatingTools matchCount={matches.length} searching={searching} editable={editable} />
     </div>
   )
+}
+
+const NO_ANNOTATIONS: readonly Annotation[] = []
+
+/** Where a highlight or note sits on its page, in CSS pixels. */
+function annotationBox(annotation: Highlight | Note, transform: Matrix, scale: number): ViewRect {
+  if (annotation.kind === 'note') {
+    const size = noteIconSize(scale)
+    return { ...pdfPointToView(annotation.point, transform, scale), width: size, height: size }
+  }
+  return unionViewRects(annotation.rects.map((rect) => pdfRectToView(rect, transform, scale)))
 }

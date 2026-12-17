@@ -35,6 +35,21 @@ export function registerTextLayer(container: HTMLElement, text: LayerText): () =
   }
 }
 
+/**
+ * The selected text of one text layer, in reading order and normalised as
+ * copying does it. Empty when the selection doesn't touch the layer.
+ */
+export function selectedReadingText(layer: HTMLElement, selection: Selection): string {
+  const text = layers.get(layer)
+  if (!text || selection.isCollapsed) return ''
+  const ranges = Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i))
+  const page = readingText(
+    text.runs,
+    text.elements.map((element) => selectedPart(element, ranges)),
+  )
+  return page ? text.normalize(page) : ''
+}
+
 function copySelection(event: ClipboardEvent) {
   const selection = document.getSelection()
   if (!selection || selection.isCollapsed || !event.clipboardData) return

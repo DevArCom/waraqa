@@ -1,4 +1,5 @@
 import type { OutlineItem } from '../documents/types'
+import type { Matrix } from '../edits/geometry'
 
 /**
  * Boundary between the reader UI and the PDF library.
@@ -12,6 +13,11 @@ import type { OutlineItem } from '../documents/types'
 export interface PageSize {
   width: number
   height: number
+  /**
+   * From the page's PDF user space to its view at scale 1 (points, y down,
+   * origin top-left): applies the crop box and the page's rotation.
+   */
+  transform: Matrix
 }
 
 export interface PageRenderOptions {

@@ -1,7 +1,7 @@
 import type { OutlineItem, PageInfo, PdfDocument } from '../core/documents/types'
 import type { PdfOpenFailure } from '../core/pdf/pdf-engine'
 
-export type SidebarTab = 'thumbnails' | 'outline'
+export type SidebarTab = 'thumbnails' | 'outline' | 'notes'
 export type ReadingTool = 'none' | 'highlight' | 'note'
 
 export interface DocumentView {
