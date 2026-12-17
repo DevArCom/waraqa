@@ -37,6 +37,21 @@ export interface RenderJob {
   cancel(): void
 }
 
+/**
+ * A run of text on a page, as the engine extracted it. Runs appear in the
+ * same order as the text layer's elements.
+ */
+export interface TextRun {
+  /** Text in reading order for `dir`. */
+  text: string
+  dir: 'ltr' | 'rtl'
+  /** Start of the run's baseline, and its size, in PDF points (y grows upwards). */
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /** Selectable text laid over a rendered page. */
 export interface TextLayerJob extends RenderJob {
   /** One element per text run, in the same order as getPageText(). Filled once `promise` resolves. */
@@ -57,7 +72,7 @@ export interface OpenedPdf {
   /** Build the selectable text layer for a page inside `container`. */
   renderTextLayer(pageNumber: number, container: HTMLElement, scale: number): TextLayerJob
   /** The page's text runs, cached after the first call. */
-  getPageText(pageNumber: number): Promise<string[]>
+  getPageText(pageNumber: number): Promise<TextRun[]>
   destroy(): Promise<void>
 }
 

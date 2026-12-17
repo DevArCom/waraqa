@@ -33,7 +33,9 @@ export function PageText({ dir, content, pageNumber, query, activeMatch }: PageT
             text={block.text}
             query={query}
             isActive={(start) =>
-              activeMatch?.page === pageNumber && activeMatch.block === index && activeMatch.start === start
+              activeMatch?.page === pageNumber &&
+              activeMatch.parts[0]?.index === index &&
+              activeMatch.parts[0].start === start
             }
           />
         </Block>

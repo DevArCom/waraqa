@@ -8,7 +8,7 @@ import { IconButton, ToolbarSeparator } from '../ui/IconButton'
 export const SEARCH_INPUT_ID = 'document-search'
 
 /** Highlight, note and search, floating at the bottom of the workspace, away from the text. */
-export function FloatingTools({ matchCount }: { matchCount: number }) {
+export function FloatingTools({ matchCount, searching }: { matchCount: number; searching: boolean }) {
   const { state, actions } = useViewer()
   const { t, formatNumber } = useLocale()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -33,7 +33,9 @@ export function FloatingTools({ matchCount }: { matchCount: number }) {
             current: formatNumber(search.index + 1),
             total: formatNumber(matchCount),
           })
-        : t('noMatches')
+        : searching
+          ? t('searching')
+          : t('noMatches')
   }
 
   return (

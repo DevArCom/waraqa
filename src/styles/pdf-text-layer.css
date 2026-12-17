@@ -70,6 +70,18 @@
   background: transparent;
 }
 
+/* Search matches. The layer sits above the drawn page, so a translucent
+   tint lets the text underneath show through. */
+.textLayer mark {
+  --hit-strength: 28%;
+  color: transparent;
+  background: color-mix(in srgb, var(--marker) var(--hit-strength), transparent);
+  border-radius: 2px;
+}
+.textLayer mark[data-active] {
+  --hit-strength: 72%;
+}
+
 /* Covers the page while a selection is being dragged, so passing over
    blank space doesn't jump the selection to the end of the page. */
 .textLayer .endOfContent {

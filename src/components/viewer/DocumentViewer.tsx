@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
-import { findMatches } from '../../core/documents/search'
+import type { SearchMatch } from '../../core/documents/search'
 import { PX_PER_POINT, type PdfDocument } from '../../core/documents/types'
 import { useLocale } from '../../i18n/locale-context'
 import { useViewer } from '../../state/viewer-context'
@@ -8,6 +8,7 @@ import { DocumentStatusView } from './DocumentStatusView'
 import { FloatingTools } from './FloatingTools'
 import { PageText } from './PageView'
 import { PdfPage } from './PdfPage'
+import { useSearchMatches } from './useSearchMatches'
 
 const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
 
@@ -24,8 +25,17 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
   const { search } = state
   const ready = document.status.state === 'ready'
 
-  const matches = useMemo(() => findMatches(document, search.query), [document, search.query])
+  const { matches, searching } = useSearchMatches(document, search.open ? search.query : '')
   const activeMatch = search.open ? matches[search.index] : undefined
+  const matchesByPage = useMemo(() => {
+    const byPage = new Map<number, SearchMatch[]>()
+    for (const match of matches) {
+      const list = byPage.get(match.page)
+      if (list) list.push(match)
+      else byPage.set(match.page, [match])
+    }
+    return byPage
+  }, [matches])
 
   // Report the page that fills most of the viewport while the reader scrolls.
   useEffect(() => {
@@ -77,12 +87,16 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
     scrollToCurrentPage()
   }, [view.jump, view.zoom, ready])
 
-  // Bring the active search match into view.
-  const activeKey = activeMatch ? `${activeMatch.page}:${activeMatch.block}:${activeMatch.start}` : ''
+  // Bring the active search match into view. A PDF page that hasn't drawn its
+  // text yet is scrolled to first; it centres the match once its text is ready.
+  const activeKey = activeMatch?.key ?? ''
+  const activePage = activeMatch?.page ?? 0
   useEffect(() => {
     if (!activeKey) return
-    scrollRef.current?.querySelector('mark[data-active]')?.scrollIntoView({ block: 'center' })
-  }, [activeKey])
+    const mark = scrollRef.current?.querySelector('mark[data-active]')
+    if (mark) mark.scrollIntoView({ block: 'center' })
+    else pageRefs.current[activePage - 1]?.scrollIntoView({ block: 'center' })
+  }, [activeKey, activePage])
 
   if (!ready) {
     return (
@@ -130,13 +144,20 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
                   activeMatch={activeMatch}
                 />
               ) : (
-                <PdfPage documentId={document.id} pageNumber={index + 1} scale={scale} scrollRoot={scrollRef} />
+                <PdfPage
+                  documentId={document.id}
+                  pageNumber={index + 1}
+                  scale={scale}
+                  scrollRoot={scrollRef}
+                  matches={matchesByPage.get(index + 1)}
+                  activeMatchKey={activeMatch?.page === index + 1 ? activeMatch.key : undefined}
+                />
               )}
             </article>
           ))}
         </div>
       </main>
-      <FloatingTools matchCount={matches.length} />
+      <FloatingTools matchCount={matches.length} searching={searching} />
     </div>
   )
 }

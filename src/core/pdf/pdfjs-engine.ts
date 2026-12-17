@@ -9,10 +9,12 @@ import {
   type PdfEngine,
   type RenderJob,
   type TextLayerJob,
+  type TextRun,
 } from './pdf-engine'
 
 type Pdfjs = typeof import('pdfjs-dist')
 type OutlineNode = Awaited<ReturnType<PDFDocumentProxy['getOutline']>>[number]
+type TextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>
 
 /** pdf.js data files copied to /pdfjs by vite-plugin-static-copy (see vite.config.ts). */
 const ASSETS = `${import.meta.env.BASE_URL}pdfjs/`
@@ -132,7 +134,18 @@ function wrapDocument(
   pageSizes: PageSize[],
   outline: OutlineItem[],
 ): OpenedPdf {
-  const textCache = new Map<number, Promise<string[]>>()
+  // One extraction per page, shared by the text layer and search, so the
+  // layer's elements and the search runs always line up one to one.
+  const textCache = new Map<number, Promise<TextContent>>()
+  const textContent = (pageNumber: number) => {
+    let content = textCache.get(pageNumber)
+    if (!content) {
+      content = doc.getPage(pageNumber).then((page) => page.getTextContent())
+      content.catch(() => textCache.delete(pageNumber))
+      textCache.set(pageNumber, content)
+    }
+    return content
+  }
 
   return {
     pageCount: doc.numPages,
@@ -183,10 +196,10 @@ function wrapDocument(
         page = await doc.getPage(pageNumber)
         if (cancelled) throw cancelledError()
         applyScale()
-        const textContent = await page.getTextContent()
+        const content = await textContent(pageNumber)
         if (cancelled) throw cancelledError()
         layer = new pdfjs.TextLayer({
-          textContentSource: textContent,
+          textContentSource: content,
           container,
           viewport: page.getViewport({ scale: currentScale }),
         })
@@ -211,16 +224,19 @@ function wrapDocument(
       }
     },
 
-    getPageText(pageNumber) {
-      let text = textCache.get(pageNumber)
-      if (!text) {
-        text = doc
-          .getPage(pageNumber)
-          .then((page) => page.getTextContent())
-          .then((content) => content.items.map((item) => ('str' in item ? item.str : '')))
-        textCache.set(pageNumber, text)
-      }
-      return text
+    async getPageText(pageNumber) {
+      const content = await textContent(pageNumber)
+      return content.items.map((item): TextRun => {
+        if (!('str' in item)) return { text: '', dir: 'ltr', x: 0, y: 0, width: 0, height: 0 }
+        return {
+          text: item.str,
+          dir: item.dir === 'rtl' ? 'rtl' : 'ltr',
+          x: item.transform[4],
+          y: item.transform[5],
+          width: item.width,
+          height: item.height,
+        }
+      })
     },
 
     destroy() {
