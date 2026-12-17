@@ -4,6 +4,7 @@ node_modules/
 
 # ── Vite / frontend build output ────────────
 dist/
+dist-desktop/
 dist-ssr/
 *.local
 .vite/
