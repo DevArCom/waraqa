@@ -2,8 +2,25 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Waraqa</title>
+    <script>
+      // Apply the saved language and theme before first paint, so the page
+      // never flashes in the wrong direction or colour.
+      ;(function () {
+        try {
+          var root = document.documentElement
+          var locale = localStorage.getItem('waraqa.locale') === 'en' ? 'en' : 'ar'
+          root.lang = locale
+          root.dir = locale === 'ar' ? 'rtl' : 'ltr'
+          var theme = localStorage.getItem('waraqa.theme')
+          var dark = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          root.classList.toggle('dark', dark)
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

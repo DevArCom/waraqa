@@ -1,7 +1,106 @@
 @import "tailwindcss";
 
-html,
-body,
-#root {
-  height: 100%;
+/* Dark mode follows the `dark` class on <html>, set by ThemeProvider. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Waraqa tokens.
+ * The page is always the lightest surface; the chrome around it stays a step
+ * quieter so the eye settles on the text. Lapis is the brand ink, saffron is
+ * reserved for highlights.
+ */
+:root {
+  --desk: #e4e7e1;
+  --chrome: #f1f3ee;
+  --paper: #fcfcfa;
+  --ink: #1c2430;
+  --ink-muted: #576170;
+  --line: #d3d8cf;
+  --accent: #2d5b8c;
+  --accent-soft: #dce6f1;
+  --on-accent: #ffffff;
+  --marker: #f2c94c;
+  --page-shadow: 0 1px 1px rgb(28 36 48 / 0.05), 0 10px 28px -14px rgb(28 36 48 / 0.28);
+}
+
+.dark {
+  --desk: #13171d;
+  --chrome: #1a1f27;
+  --paper: #232933;
+  --ink: #d6dce4;
+  --ink-muted: #8f99a7;
+  --line: #2d3440;
+  --accent: #8ab2de;
+  --accent-soft: #24354b;
+  --on-accent: #13171d;
+  --marker: #c9a43a;
+  --page-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-chrome: var(--chrome);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-marker: var(--marker);
+  --shadow-page: var(--page-shadow);
+}
+
+@theme {
+  /* The marker stays a light saffron in both themes, so text on it stays dark. */
+  --color-on-marker: #1c2430;
+  --font-ui: "Readex Pro Variable", system-ui, sans-serif;
+  --font-reading-ar: "Noto Naskh Arabic Variable", "Readex Pro Variable", serif;
+  --font-reading-en: "Literata Variable", Georgia, serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-desk font-ui text-ink antialiased;
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+/* Reading tools change how the page responds to the pointer. */
+[data-tool="highlight"] .page-text {
+  cursor: text;
+}
+[data-tool="highlight"] .page-text ::selection {
+  background: color-mix(in srgb, var(--marker) 60%, transparent);
+  color: inherit;
+}
+[data-tool="note"] .page-text {
+  cursor: copy;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
