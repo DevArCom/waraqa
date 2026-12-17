@@ -17,14 +17,8 @@
 
 </div>
 
-<!--
-  SCREENSHOT / GIF PLACEHOLDER
-  Replace docs/assets/screenshot-placeholder.svg with a screenshot or a short GIF of Waraqa
-  showing the Arabic and the English interface in dark mode (for example docs/assets/waraqa-demo.gif),
-  then update the src below, here and in README.ar.md.
--->
 <p align="center">
-  <img src="docs/assets/screenshot-placeholder.svg" alt="Screenshot placeholder: Waraqa in Arabic and English, dark mode" width="860" />
+  <img src="docs/assets/screenshot-ar-dark.png" alt="Waraqa in dark mode with its Arabic interface: an Arabic guide open beside its outline, and a search for القراءة highlighting its matches" width="860" />
 </p>
 
 ## Why Waraqa?

@@ -17,14 +17,8 @@
 
 </div>
 
-<!--
-  مكان لقطة الشاشة / GIF
-  استبدل docs/assets/screenshot-placeholder.svg بلقطة شاشة أو GIF قصير لورقة
-  يُظهر الواجهة بالعربية والإنجليزية في الوضع الداكن (مثلاً docs/assets/waraqa-demo.gif)،
-  ثم حدّث src أدناه هنا وفي README.md.
--->
 <p align="center">
-  <img src="docs/assets/screenshot-placeholder.svg" alt="مكان لقطة الشاشة: ورقة بالعربية والإنجليزية في الوضع الداكن" width="860" />
+  <img src="docs/assets/screenshot-ar-dark.png" alt="ورقة في الوضع الداكن بواجهتها العربية: دليل عربي مفتوح بجانب فهرسه، والبحث عن «القراءة» يبرز نتائجه" width="860" />
 </p>
 
 <div dir="rtl">
