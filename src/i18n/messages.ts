@@ -1,0 +1,121 @@
+export type Locale = 'ar' | 'en'
+
+export const localeDirection: Record<Locale, 'rtl' | 'ltr'> = { ar: 'rtl', en: 'ltr' }
+
+const en = {
+  appName: 'Waraqa',
+  madeBy: 'A DevArCom app',
+
+  openPdf: 'Open PDF',
+  openAnotherPdf: 'Open another PDF',
+  openDocuments: 'Open documents',
+  closeDocument: 'Close {name}',
+
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  resetZoom: 'Reset zoom to 100%',
+  currentPage: 'Current page',
+  ofPages: 'of {total}',
+  pageLabel: 'Page {page} of {total}',
+  goToPage: 'Go to page {page}',
+
+  switchLanguage: 'Switch to Arabic',
+  languageShort: 'ع',
+  darkMode: 'Switch to dark mode',
+  lightMode: 'Switch to light mode',
+
+  showSidebar: 'Show sidebar',
+  hideSidebar: 'Hide sidebar',
+  sidebarViews: 'Sidebar views',
+  pages: 'Pages',
+  contents: 'Contents',
+  noContents: 'This document has no table of contents.',
+  expandSection: 'Expand {title}',
+  collapseSection: 'Collapse {title}',
+
+  readingTools: 'Reading tools',
+  highlight: 'Highlight',
+  addNote: 'Add note',
+  search: 'Search in document',
+  searchPlaceholder: 'Search in document',
+  matchPosition: '{current} of {total}',
+  noMatches: 'No matches',
+  previousMatch: 'Previous match',
+  nextMatch: 'Next match',
+  closeSearch: 'Close search',
+
+  emptyTitle: 'Open a PDF to start reading',
+  emptyBody: 'Drop a file anywhere in this window, or choose one from your device.',
+  openSamples: 'Open sample documents',
+  dropToOpen: 'Drop to open',
+  onlyPdf: 'Only PDF files can be opened.',
+
+  rendererPendingTitle: 'Pages will appear here soon',
+  rendererPendingBody:
+    'This file opened through the file adapter. Its pages will show once the PDF renderer is connected in the next stage.',
+} as const
+
+export type MessageKey = keyof typeof en
+export type Messages = Record<MessageKey, string>
+
+const ar: Messages = {
+  appName: 'ورقة',
+  madeBy: 'تطبيق من DevArCom',
+
+  openPdf: 'فتح ملف PDF',
+  openAnotherPdf: 'فتح ملف PDF آخر',
+  openDocuments: 'المستندات المفتوحة',
+  closeDocument: 'إغلاق {name}',
+
+  zoomIn: 'تكبير',
+  zoomOut: 'تصغير',
+  resetZoom: 'إعادة التكبير إلى 100%',
+  currentPage: 'الصفحة الحالية',
+  ofPages: 'من {total}',
+  pageLabel: 'الصفحة {page} من {total}',
+  goToPage: 'الانتقال إلى الصفحة {page}',
+
+  switchLanguage: 'التبديل إلى الإنجليزية',
+  languageShort: 'EN',
+  darkMode: 'التبديل إلى الوضع الليلي',
+  lightMode: 'التبديل إلى الوضع النهاري',
+
+  showSidebar: 'إظهار الشريط الجانبي',
+  hideSidebar: 'إخفاء الشريط الجانبي',
+  sidebarViews: 'عروض الشريط الجانبي',
+  pages: 'الصفحات',
+  contents: 'الفهرس',
+  noContents: 'لا يحتوي هذا المستند على فهرس.',
+  expandSection: 'توسيع {title}',
+  collapseSection: 'طيّ {title}',
+
+  readingTools: 'أدوات القراءة',
+  highlight: 'تظليل',
+  addNote: 'إضافة ملاحظة',
+  search: 'البحث في المستند',
+  searchPlaceholder: 'ابحث في المستند',
+  matchPosition: '{current} من {total}',
+  noMatches: 'لا نتائج',
+  previousMatch: 'النتيجة السابقة',
+  nextMatch: 'النتيجة التالية',
+  closeSearch: 'إغلاق البحث',
+
+  emptyTitle: 'افتح ملف PDF لتبدأ القراءة',
+  emptyBody: 'أفلت الملف في أي مكان من هذه النافذة، أو اختره من جهازك.',
+  openSamples: 'فتح المستندات التجريبية',
+  dropToOpen: 'أفلت الملف لفتحه',
+  onlyPdf: 'يمكن فتح ملفات PDF فقط.',
+
+  rendererPendingTitle: 'ستظهر الصفحات هنا قريباً',
+  rendererPendingBody:
+    'فُتح هذا الملف عبر محوّل الملفات. ستظهر صفحاته بعد ربط محرك عرض PDF في المرحلة التالية.',
+}
+
+export const messages: Record<Locale, Messages> = { ar, en }
+
+export function interpolate(template: string, vars?: Record<string, string | number>): string {
+  if (!vars) return template
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in vars ? String(vars[key]) : match,
+  )
+}

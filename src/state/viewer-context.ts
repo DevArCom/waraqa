@@ -1,0 +1,45 @@
+import { createContext, useContext } from 'react'
+import type { PdfDocument } from '../core/documents/types'
+import type { ReadingTool, SidebarTab, ViewerState } from './viewer-state'
+
+export interface ViewerActions {
+  openDocuments(documents: readonly PdfDocument[]): void
+  closeDocument(id: string): void
+  activateDocument(id: string): void
+  setZoom(id: string, zoom: number): void
+  zoomIn(id: string): void
+  zoomOut(id: string): void
+  /** Report the page the reader scrolled to. Does not move the viewport. */
+  pageScrolled(id: string, page: number): void
+  /** Move the viewport to a page (thumbnails, outline, page input, search). */
+  goToPage(id: string, page: number): void
+  setSidebarOpen(open: boolean): void
+  toggleSidebar(): void
+  setSidebarTab(tab: SidebarTab): void
+  setTool(tool: ReadingTool): void
+  openSearch(): void
+  closeSearch(): void
+  setSearchQuery(query: string): void
+  setSearchIndex(index: number): void
+}
+
+export interface ViewerContextValue {
+  state: ViewerState
+  actions: ViewerActions
+}
+
+export const ViewerContext = createContext<ViewerContextValue | null>(null)
+
+export function useViewer(): ViewerContextValue {
+  const value = useContext(ViewerContext)
+  if (!value) throw new Error('useViewer must be used inside <ViewerProvider>')
+  return value
+}
+
+/** The active document and its view state, or null when nothing is open. */
+export function useActiveDocument() {
+  const { state } = useViewer()
+  const document = state.documents.find((d) => d.id === state.activeId)
+  if (!document) return null
+  return { document, view: state.views[document.id] }
+}
