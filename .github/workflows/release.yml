@@ -62,6 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          # The Arabic half sits in <div dir="rtl"> so GitHub lays it out right
+          # to left. Keep the blank lines just inside the div: without them
+          # GitHub shows the Markdown in it as plain text.
           BODY: |
             Download the installer for your system:
 
@@ -70,6 +73,20 @@ jobs:
             - **Linux:** `.AppImage`
 
             These builds are not code-signed yet, so your system may warn you the first time you open Waraqa.
+
+            ---
+
+            <div dir="rtl">
+
+            نزل ملف التثبيت المناسب لنظامك:
+
+            - **Windows:** ملف `.exe` (برنامج تثبيت بالعربية أو الإنجليزية)
+            - **macOS:** ملف `.dmg` (`aarch64` لأجهزة Apple Silicon، و`x64` لأجهزة Intel)
+            - **Linux:** ملف `.AppImage`
+
+            هذه النسخ غير موقعة رقميا بعد، لذلك قد يظهر تحذير من النظام عند فتح ورقة أول مرة.
+
+            </div>
         run: |
           # Reuse the release if this tag already has one (a re-run, say).
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
