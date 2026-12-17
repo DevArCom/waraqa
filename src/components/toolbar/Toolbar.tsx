@@ -1,5 +1,8 @@
+import clsx from 'clsx'
 import { FolderOpen, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react'
+import { lazy, Suspense } from 'react'
 import { useLocale } from '../../i18n/locale-context'
+import { isDesktopShell } from '../../lib/platform'
 import { useActiveDocument, useViewer } from '../../state/viewer-context'
 import { useTheme } from '../../theme/theme-context'
 import { DarkPagesMenu } from './DarkPagesMenu'
@@ -9,6 +12,11 @@ import { FileTabs } from './FileTabs'
 import { PageNavigator } from './PageNavigator'
 import { ZoomControls } from './ZoomControls'
 
+// Window buttons exist only in the desktop build, and not on macOS, which
+// keeps its own traffic lights over the toolbar.
+const WindowControls =
+  __DESKTOP__ && __DESKTOP_PLATFORM__ !== 'darwin' ? lazy(() => import('../../desktop/WindowControls')) : null
+
 export function Toolbar({ onOpen }: { onOpen: () => void }) {
   const { state, actions } = useViewer()
   const { t, locale, toggleLocale } = useLocale()
@@ -16,11 +24,17 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
   const active = useActiveDocument()
 
   return (
-    // data-tauri-drag-region lets this bar move the window once the desktop
-    // build hides the native title bar; browsers ignore it.
+    // In the desktop app this bar is the title bar: dragging its empty parts
+    // (marked data-tauri-drag-region) moves the window, and a double click
+    // maximises it. Buttons and tabs inside still take clicks. The web build
+    // leaves the attribute out.
     <header
-      data-tauri-drag-region
-      className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-chrome px-2"
+      data-tauri-drag-region={__DESKTOP__ || undefined}
+      className={clsx(
+        'flex h-12 shrink-0 items-center gap-1 border-b border-line bg-chrome px-2',
+        // macOS draws its window buttons at the top left in every language.
+        __DESKTOP_PLATFORM__ === 'darwin' && 'pl-[78px]',
+      )}
     >
       {active && (
         <IconButton
@@ -38,7 +52,7 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
         </IconButton>
       )}
 
-      <div className="hidden items-center gap-2 pe-1 ps-1 sm:flex">
+      <div data-tauri-drag-region={__DESKTOP__ || undefined} className="hidden items-center gap-2 pe-1 ps-1 sm:flex [&>*]:pointer-events-none">
         <WaraqaMark className="size-6" />
         <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">{t('appName')}</span>
       </div>
@@ -84,6 +98,12 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
       <IconButton label={theme === 'dark' ? t('lightMode') : t('darkMode')} onClick={toggleTheme}>
         {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
       </IconButton>
+      {WindowControls && isDesktopShell() && (
+        <Suspense>
+          <ToolbarSeparator />
+          <WindowControls />
+        </Suspense>
+      )}
     </header>
   )
 }

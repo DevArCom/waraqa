@@ -1,11 +1,18 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "reader-window",
-  "description": "The reader window may open the PDFs the user picks, drops or opens with Waraqa: read only, and nothing else on disk.",
+  "description": "The reader window may open the PDFs the user picks, drops or opens with Waraqa (read only, nothing else on disk), and move, resize and close itself.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
+    "core:window:allow-show",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close",
     "dialog:allow-open",
     "fs:allow-read-file",
     "fs:allow-stat"

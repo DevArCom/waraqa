@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_fs::FsExt;
@@ -89,6 +90,19 @@ pub fn run() {
             let cwd = std::env::current_dir().unwrap_or_default();
             // args_os: a file name that isn't valid Unicode must not crash the launch.
             open_files(app.handle(), pdf_arguments(std::env::args_os(), &cwd));
+
+            // The page shows the window after its first paint, so it never
+            // flashes white or in the wrong theme. If that never comes,
+            // show it anyway.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(3));
+                if let Some(window) = handle.get_webview_window("main") {
+                    if !window.is_visible().unwrap_or(true) {
+                        let _ = window.show();
+                    }
+                }
+            });
             Ok(())
         })
         .build(tauri::generate_context!())

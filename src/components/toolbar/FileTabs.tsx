@@ -36,6 +36,8 @@ export function FileTabs() {
     <div
       role="tablist"
       aria-label={t('openDocuments')}
+      // The empty part of the tab strip moves the desktop window too.
+      data-tauri-drag-region={__DESKTOP__ || undefined}
       className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
     >
       {documents.map((doc, index) => {
