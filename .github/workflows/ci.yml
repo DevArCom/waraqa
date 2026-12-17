@@ -1,5 +1,6 @@
-# Type-checks and builds the web app on every push and pull request.
-# Desktop installers are built only for version tags (see release.yml).
+# Lints, type-checks and builds the web app on every push and pull request,
+# and checks that no desktop (Tauri) code reached the web build. Desktop
+# installers are built only for version tags (see release.yml).
 
 name: CI
 
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   web:
-    name: Type check and web build
+    name: Lint and web build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,8 +32,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Type check
-        run: npx tsc -b
+      - name: Lint
+        run: npm run lint
 
-      - name: Build the web app
-        run: npm run build
+      # build:web type-checks (tsc -b) before it builds.
+      - name: Type check and build the web app
+        run: npm run build:web
+
+      # Desktop-only code sits behind __DESKTOP__, which is false in the web
+      # build, so none of it may appear in dist/.
+      - name: Check that the web build has no Tauri code
+        run: |
+          if grep -rIlE '__TAURI|@tauri-apps|plugin:(fs|dialog)|take_opened_files' dist; then
+            echo "::error::The web build contains Tauri code (files listed above). Keep desktop-only code behind __DESKTOP__."
+            exit 1
+          fi
+          echo "dist/ has no Tauri code."
