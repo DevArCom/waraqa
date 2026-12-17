@@ -1,10 +1,14 @@
 import { createContext, useContext } from 'react'
-import type { PdfDocument } from '../core/documents/types'
+import type { OutlineItem, PageInfo, PdfDocument } from '../core/documents/types'
+import type { PdfOpenFailure } from '../core/pdf/pdf-engine'
 import type { ReadingTool, SidebarTab, ViewerState } from './viewer-state'
 
 export interface ViewerActions {
   openDocuments(documents: readonly PdfDocument[]): void
   closeDocument(id: string): void
+  /** A file finished opening in the PDF engine. */
+  documentLoaded(id: string, pages: PageInfo[], outline: OutlineItem[]): void
+  documentFailed(id: string, reason: PdfOpenFailure): void
   activateDocument(id: string): void
   setZoom(id: string, zoom: number): void
   zoomIn(id: string): void

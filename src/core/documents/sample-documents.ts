@@ -1,4 +1,4 @@
-import { A4, type PageBlock, type PdfDocument } from './types'
+import { A4, type PageBlock, type PageContent, type PdfDocument } from './types'
 
 /*
  * Sample documents for previewing the shell without real PDFs.
@@ -12,14 +12,24 @@ const h = (text: string): PageBlock => ({ kind: 'heading', text })
 const sh = (text: string): PageBlock => ({ kind: 'subheading', text })
 const p = (text: string): PageBlock => ({ kind: 'paragraph', text })
 
-const readingGuide: PdfDocument = {
+type SampleSpec = Pick<PdfDocument, 'id' | 'name' | 'sizeBytes' | 'dir' | 'outline'> & {
+  pages: PageContent[]
+}
+
+function sample({ pages, ...rest }: SampleSpec): PdfDocument {
+  return {
+    ...rest,
+    pages: pages.map((content) => ({ ...A4, content })),
+    status: { state: 'ready' },
+    source: { kind: 'sample' },
+  }
+}
+
+const readingGuide = sample({
   id: 'sample-reading-guide',
   name: 'دليل-القراءة-المريحة.pdf',
   sizeBytes: 2_480_000,
-  pageSize: A4,
   dir: 'rtl',
-  awaitingRenderer: false,
-  source: { kind: 'sample' },
   outline: [
     { id: 'intro', title: 'مقدمة', page: 1 },
     {
@@ -100,16 +110,13 @@ const readingGuide: PdfDocument = {
       ],
     },
   ],
-}
+})
 
-const productBrief: PdfDocument = {
+const productBrief = sample({
   id: 'sample-product-brief',
   name: 'Waraqa-product-brief.pdf',
   sizeBytes: 864_000,
-  pageSize: A4,
   dir: 'ltr',
-  awaitingRenderer: false,
-  source: { kind: 'sample' },
   outline: [
     { id: 'overview', title: 'Overview', page: 1 },
     { id: 'goals', title: 'Goals', page: 2 },
@@ -173,16 +180,13 @@ const productBrief: PdfDocument = {
       ],
     },
   ],
-}
+})
 
-const meetingNotes: PdfDocument = {
+const meetingNotes = sample({
   id: 'sample-meeting-notes',
   name: 'محضر-اجتماع-التصميم.pdf',
   sizeBytes: 121_000,
-  pageSize: A4,
   dir: 'rtl',
-  awaitingRenderer: false,
-  source: { kind: 'sample' },
   outline: [],
   pages: [
     {
@@ -206,6 +210,6 @@ const meetingNotes: PdfDocument = {
       ],
     },
   ],
-}
+})
 
 export const sampleDocuments: readonly PdfDocument[] = [readingGuide, productBrief, meetingNotes]

@@ -1,14 +1,11 @@
 import clsx from 'clsx'
-import { FileText } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { SearchMatch } from '../../core/documents/search'
 import type { PageBlock, PageContent, PdfDocument } from '../../core/documents/types'
-import { useLocale } from '../../i18n/locale-context'
-import { formatBytes } from '../../lib/format'
 
 interface PageTextProps {
-  document: PdfDocument
-  page: PageContent
+  dir: PdfDocument['dir']
+  content: PageContent
   pageNumber: number
   query: string
   activeMatch: SearchMatch | undefined
@@ -16,21 +13,21 @@ interface PageTextProps {
 
 /**
  * Draws a sample page as text. Sizes are in em, and the page's font-size
- * follows the zoom level, so the whole page scales together. The renderer
- * stage replaces this with a canvas plus a text layer.
+ * follows the zoom level, so the whole page scales together. Only sample
+ * documents use this; real PDFs are drawn by PdfPage.
  */
-export function PageText({ document, page, pageNumber, query, activeMatch }: PageTextProps) {
-  const rtl = document.dir === 'rtl'
+export function PageText({ dir, content, pageNumber, query, activeMatch }: PageTextProps) {
+  const rtl = dir === 'rtl'
   return (
     <div
-      dir={document.dir}
+      dir={dir}
       lang={rtl ? 'ar' : 'en'}
       className={clsx(
         'page-text flex h-full flex-col px-[3.75em] pb-[2.5em] pt-[4.25em] text-ink',
         rtl ? 'font-reading-ar leading-[1.95]' : 'font-reading-en leading-[1.7]',
       )}
     >
-      {page.blocks.map((block, index) => (
+      {content.blocks.map((block, index) => (
         <Block key={index} block={block}>
           <Highlighted
             text={block.text}
@@ -106,22 +103,4 @@ function Highlighted({ text, query, isActive }: HighlightedProps) {
   }
   parts.push(text.slice(cursor))
   return parts
-}
-
-/** Shown for files the user opened, until the PDF renderer is connected. */
-export function PendingPage({ document }: { document: PdfDocument }) {
-  const { t, formatNumber } = useLocale()
-  return (
-    <div className="flex h-full flex-col items-center gap-[0.75em] px-[3em] pt-[9em] text-center">
-      <FileText aria-hidden strokeWidth={1.5} className="mb-[0.5em] size-[2.75em] text-accent" />
-      <p dir="auto" className="max-w-full truncate text-[1.05em] font-semibold text-ink">
-        {document.name}
-      </p>
-      <p className="text-[0.8em] tabular-nums text-ink-muted">
-        {formatBytes(document.sizeBytes, formatNumber)}
-      </p>
-      <p className="mt-[1em] text-[0.9em] font-medium text-ink">{t('rendererPendingTitle')}</p>
-      <p className="max-w-[24em] text-[0.8em] leading-relaxed text-ink-muted">{t('rendererPendingBody')}</p>
-    </div>
-  )
 }

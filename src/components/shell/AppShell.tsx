@@ -5,6 +5,7 @@ import { sampleDocuments } from '../../core/documents/sample-documents'
 import type { PdfFileHandle } from '../../core/files/file-adapter'
 import { useFileAdapter } from '../../core/files/file-adapter-context'
 import { useLocale } from '../../i18n/locale-context'
+import { useDocumentLoader } from '../../state/useDocumentLoader'
 import { useActiveDocument, useViewer } from '../../state/viewer-context'
 import { EmptyState } from '../empty-state/EmptyState'
 import { Sidebar } from '../sidebar/Sidebar'
@@ -19,6 +20,7 @@ export function AppShell() {
   const active = useActiveDocument()
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  useDocumentLoader()
 
   const openFiles = useCallback(
     (files: PdfFileHandle[]) => {
@@ -55,7 +57,8 @@ export function AppShell() {
   }, [notice])
 
   // Keyboard shortcuts: Ctrl/⌘ + O open, F search, +/− zoom, 0 reset zoom.
-  const activeId = active?.document.id ?? null
+  // Only a ready document can be searched or zoomed.
+  const activeId = active?.document.status.state === 'ready' ? active.document.id : null
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
@@ -97,7 +100,9 @@ export function AppShell() {
       <div className="relative flex min-h-0 flex-1">
         {active ? (
           <>
-            <Sidebar document={active.document} view={active.view} />
+            {active.document.status.state === 'ready' && (
+              <Sidebar document={active.document} view={active.view} />
+            )}
             <DocumentViewer key={active.document.id} document={active.document} view={active.view} />
             {dragging && <DropOverlay label={t('dropToOpen')} />}
           </>

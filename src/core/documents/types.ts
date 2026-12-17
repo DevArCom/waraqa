@@ -1,4 +1,5 @@
 import type { PdfFileHandle } from '../files/file-adapter'
+import type { PdfOpenFailure } from '../pdf/pdf-engine'
 
 export interface OutlineItem {
   id: string
@@ -9,8 +10,8 @@ export interface OutlineItem {
 }
 
 /**
- * Stand-in for a rendered page, used by the sample documents until a PDF
- * engine draws real pages.
+ * Text drawn in place of a rendered page. Only the sample documents use it,
+ * to preview the shell without any PDF file.
  */
 export type PageBlock =
   | { kind: 'title'; text: string }
@@ -23,22 +24,36 @@ export interface PageContent {
   blocks: PageBlock[]
 }
 
+export interface PageInfo {
+  /** Page size in PDF points (1/72 inch), with the page's rotation applied. */
+  width: number
+  height: number
+  /** Sample documents only. Real PDF pages are drawn by the PDF engine. */
+  content?: PageContent
+}
+
+export type DocumentStatus =
+  | { state: 'loading' }
+  | { state: 'ready' }
+  | { state: 'failed'; reason: PdfOpenFailure }
+
 export type DocumentSource = { kind: 'sample' } | { kind: 'file'; file: PdfFileHandle }
 
 export interface PdfDocument {
   id: string
   name: string
   sizeBytes: number
-  /** Page size in PDF points (1/72 inch). */
-  pageSize: { width: number; height: number }
-  /** Direction of the document's own text, independent of the UI language. */
+  /** Direction of the sample text. Real PDFs are laid out by their own coordinates. */
   dir: 'rtl' | 'ltr'
   outline: OutlineItem[]
-  pages: PageContent[]
-  /** True while the file's real pages cannot be drawn yet. */
-  awaitingRenderer: boolean
+  /** Empty until the document is ready. */
+  pages: PageInfo[]
+  status: DocumentStatus
   source: DocumentSource
 }
 
 /** A4 in PDF points. */
 export const A4 = { width: 595, height: 842 } as const
+
+/** CSS pixels per PDF point at 100% zoom (96 dpi screen / 72 points per inch). */
+export const PX_PER_POINT = 96 / 72

@@ -1,4 +1,5 @@
-import type { PdfDocument } from '../core/documents/types'
+import type { OutlineItem, PageInfo, PdfDocument } from '../core/documents/types'
+import type { PdfOpenFailure } from '../core/pdf/pdf-engine'
 
 export type SidebarTab = 'thumbnails' | 'outline'
 export type ReadingTool = 'none' | 'highlight' | 'note'
@@ -33,6 +34,8 @@ export interface ViewerState {
 export type ViewerAction =
   | { type: 'open'; documents: PdfDocument[] }
   | { type: 'close'; id: string }
+  | { type: 'loaded'; id: string; pages: PageInfo[]; outline: OutlineItem[] }
+  | { type: 'failed'; id: string; reason: PdfOpenFailure }
   | { type: 'activate'; id: string }
   | { type: 'setZoom'; id: string; zoom: number }
   | { type: 'stepZoom'; id: string; direction: 'in' | 'out' }
@@ -79,6 +82,14 @@ function updateView(state: ViewerState, id: string, patch: Partial<DocumentView>
   return { ...state, views: { ...state.views, [id]: { ...view, ...patch } } }
 }
 
+function updateDocument(state: ViewerState, id: string, patch: Partial<PdfDocument>): ViewerState {
+  if (!state.documents.some((d) => d.id === id)) return state
+  return {
+    ...state,
+    documents: state.documents.map((d) => (d.id === id ? { ...d, ...patch } : d)),
+  }
+}
+
 function clampPage(state: ViewerState, id: string, page: number): number {
   const doc = state.documents.find((d) => d.id === id)
   const count = doc?.pages.length ?? 1
@@ -116,6 +127,16 @@ export function viewerReducer(state: ViewerState, action: ViewerAction): ViewerS
       }
       return { ...state, documents, views, activeId }
     }
+
+    case 'loaded':
+      return updateDocument(state, action.id, {
+        pages: action.pages,
+        outline: action.outline,
+        status: { state: 'ready' },
+      })
+
+    case 'failed':
+      return updateDocument(state, action.id, { status: { state: 'failed', reason: action.reason } })
 
     case 'activate':
       if (state.activeId === action.id) return state

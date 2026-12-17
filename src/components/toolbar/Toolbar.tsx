@@ -26,6 +26,7 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
           label={state.sidebarOpen ? t('hideSidebar') : t('showSidebar')}
           aria-expanded={state.sidebarOpen}
           aria-controls="sidebar"
+          disabled={active.document.status.state !== 'ready'}
           onClick={actions.toggleSidebar}
         >
           {state.sidebarOpen ? (
@@ -55,7 +56,7 @@ export function Toolbar({ onOpen }: { onOpen: () => void }) {
       <ToolbarSeparator />
       <FileTabs />
 
-      {active && (
+      {active?.document.status.state === 'ready' && (
         <>
           <ZoomControls documentId={active.document.id} zoom={active.view.zoom} />
           <ToolbarSeparator />

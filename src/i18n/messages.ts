@@ -51,9 +51,14 @@ const en = {
   dropToOpen: 'Drop to open',
   onlyPdf: 'Only PDF files can be opened.',
 
-  rendererPendingTitle: 'Pages will appear here soon',
-  rendererPendingBody:
-    'This file opened through the file adapter. Its pages will show once the PDF renderer is connected in the next stage.',
+  opening: 'Opening {name}…',
+  closeFile: 'Close file',
+  failedPasswordTitle: 'This PDF is password-protected',
+  failedPasswordBody: 'Opening protected files isn’t supported yet.',
+  failedInvalidTitle: 'This file can’t be read as a PDF',
+  failedInvalidBody: 'It may be damaged, or it isn’t a PDF file.',
+  failedUnknownTitle: 'This PDF couldn’t be opened',
+  failedUnknownBody: 'Close it and try again. If it fails again, the file may be damaged.',
 } as const
 
 export type MessageKey = keyof typeof en
@@ -108,9 +113,14 @@ const ar: Messages = {
   dropToOpen: 'أفلت الملف لفتحه',
   onlyPdf: 'يمكن فتح ملفات PDF فقط.',
 
-  rendererPendingTitle: 'ستظهر الصفحات هنا قريباً',
-  rendererPendingBody:
-    'فُتح هذا الملف عبر محوّل الملفات. ستظهر صفحاته بعد ربط محرك عرض PDF في المرحلة التالية.',
+  opening: 'جارٍ فتح {name}…',
+  closeFile: 'إغلاق الملف',
+  failedPasswordTitle: 'هذا الملف محمي بكلمة مرور',
+  failedPasswordBody: 'فتح الملفات المحمية غير مدعوم بعد.',
+  failedInvalidTitle: 'تعذّرت قراءة هذا الملف كملف PDF',
+  failedInvalidBody: 'قد يكون تالفاً، أو ليس ملف PDF.',
+  failedUnknownTitle: 'تعذّر فتح هذا الملف',
+  failedUnknownBody: 'أغلقه وحاول مرة أخرى. إن تكرر الخطأ فقد يكون الملف تالفاً.',
 }
 
 export const messages: Record<Locale, Messages> = { ar, en }

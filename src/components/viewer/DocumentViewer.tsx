@@ -1,14 +1,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
 import { findMatches } from '../../core/documents/search'
-import type { PdfDocument } from '../../core/documents/types'
+import { PX_PER_POINT, type PdfDocument } from '../../core/documents/types'
 import { useLocale } from '../../i18n/locale-context'
 import { useViewer } from '../../state/viewer-context'
 import type { DocumentView } from '../../state/viewer-state'
+import { DocumentStatusView } from './DocumentStatusView'
 import { FloatingTools } from './FloatingTools'
-import { PageText, PendingPage } from './PageView'
+import { PageText } from './PageView'
 
-/** CSS pixels per PDF point (96 dpi screen / 72 points per inch). */
-const PX_PER_POINT = 96 / 72
 const VISIBILITY_STEPS = Array.from({ length: 11 }, (_, i) => i / 10)
 
 interface DocumentViewerProps {
@@ -22,6 +21,7 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
   const scrollRef = useRef<HTMLElement>(null)
   const pageRefs = useRef<Array<HTMLElement | null>>([])
   const { search } = state
+  const ready = document.status.state === 'ready'
 
   const matches = useMemo(() => findMatches(document, search.query), [document, search.query])
   const activeMatch = search.open ? matches[search.index] : undefined
@@ -29,7 +29,7 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
   // Report the page that fills most of the viewport while the reader scrolls.
   useEffect(() => {
     const root = scrollRef.current
-    if (!root) return
+    if (!root || !ready) return
     const visibleHeight = new Map<number, number>()
     const observer = new IntersectionObserver(
       (entries) => {
@@ -51,20 +51,21 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
     )
     for (const element of pageRefs.current) if (element) observer.observe(element)
     return () => observer.disconnect()
-  }, [document.id, document.pages.length, actions])
+  }, [document.id, document.pages.length, ready, actions])
 
-  // The first time a document is shown, shrink it if the page is wider than
-  // the workspace. Larger windows keep 100%.
+  // The first time a document is shown, shrink it if its first page is wider
+  // than the workspace. Larger windows keep 100%.
   const fitOnFirstView = useEffectEvent(() => {
     const root = scrollRef.current
-    if (!root || view.fitted) return
+    const first = document.pages[0]
+    if (!root || !first || view.fitted) return
     const available = root.clientWidth - 48 // px-6 on both sides
-    const natural = document.pageSize.width * PX_PER_POINT
+    const natural = first.width * PX_PER_POINT
     actions.fitInitialZoom(document.id, Math.min(1, Math.floor((available / natural) * 100) / 100))
   })
   useLayoutEffect(() => {
-    fitOnFirstView()
-  }, [])
+    if (ready) fitOnFirstView()
+  }, [ready])
 
   // Move to the current page when navigation asks for it, when the zoom
   // changes, and on mount (which restores the position when switching tabs).
@@ -73,7 +74,7 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
   })
   useLayoutEffect(() => {
     scrollToCurrentPage()
-  }, [view.jump, view.zoom])
+  }, [view.jump, view.zoom, ready])
 
   // Bring the active search match into view.
   const activeKey = activeMatch ? `${activeMatch.page}:${activeMatch.block}:${activeMatch.start}` : ''
@@ -82,9 +83,16 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
     scrollRef.current?.querySelector('mark[data-active]')?.scrollIntoView({ block: 'center' })
   }, [activeKey])
 
-  const width = Math.round(document.pageSize.width * PX_PER_POINT * view.zoom)
-  const height = Math.round(document.pageSize.height * PX_PER_POINT * view.zoom)
+  if (!ready) {
+    return (
+      <main id="document-view" aria-labelledby={`tab-${document.id}`} className="flex min-w-0 flex-1">
+        <DocumentStatusView document={document} />
+      </main>
+    )
+  }
+
   const total = document.pages.length
+  const scale = PX_PER_POINT * view.zoom
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
@@ -105,15 +113,17 @@ export function DocumentViewer({ document, view }: DocumentViewerProps) {
               }}
               data-page={index + 1}
               aria-label={t('pageLabel', { page: formatNumber(index + 1), total: formatNumber(total) })}
-              style={{ width, height, fontSize: 16 * view.zoom }}
+              style={{
+                width: Math.round(page.width * scale),
+                height: Math.round(page.height * scale),
+                fontSize: 16 * view.zoom,
+              }}
               className="relative shrink-0 scroll-mt-6 overflow-hidden rounded-[2px] bg-paper shadow-page"
             >
-              {document.awaitingRenderer ? (
-                <PendingPage document={document} />
-              ) : (
+              {page.content && (
                 <PageText
-                  document={document}
-                  page={page}
+                  dir={document.dir}
+                  content={page.content}
                   pageNumber={index + 1}
                   query={search.open ? search.query : ''}
                   activeMatch={activeMatch}

@@ -1,7 +1,6 @@
 import clsx from 'clsx'
-import { FileText } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import type { PageBlock, PageContent, PdfDocument } from '../../core/documents/types'
+import type { PageBlock, PageInfo, PdfDocument } from '../../core/documents/types'
 import { useLocale } from '../../i18n/locale-context'
 import { useViewer } from '../../state/viewer-context'
 
@@ -54,32 +53,25 @@ export function ThumbnailList({ document, currentPage }: ThumbnailListProps) {
 
 interface PageThumbnailProps {
   document: PdfDocument
-  page: PageContent
+  page: PageInfo
   current: boolean
 }
 
-/**
- * A miniature sketch of the page's layout. The renderer stage swaps this for a
- * real bitmap of the page.
- */
+/** Sample pages get a sketch of their layout; PDF pages a small render. */
 function PageThumbnail({ document, page, current }: PageThumbnailProps) {
-  const { width, height } = document.pageSize
   return (
     <div
       dir={document.dir}
-      style={{ aspectRatio: `${width} / ${height}` }}
+      style={{ aspectRatio: `${page.width} / ${page.height}` }}
       className={clsx(
-        'flex w-[120px] flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper px-3 pb-3 pt-4 shadow-page transition-shadow',
+        'relative flex w-[120px] flex-col gap-[5px] overflow-hidden rounded-[2px] bg-paper shadow-page transition-shadow',
+        page.content && 'px-3 pb-3 pt-4',
         current
           ? 'ring-2 ring-accent ring-offset-2 ring-offset-chrome'
           : 'group-hover:ring-1 group-hover:ring-line',
       )}
     >
-      {document.awaitingRenderer ? (
-        <FileText aria-hidden className="m-auto size-6 text-ink-muted opacity-50" />
-      ) : (
-        page.blocks.map((block, index) => <ThumbnailBlock key={index} block={block} />)
-      )}
+      {page.content?.blocks.map((block, index) => <ThumbnailBlock key={index} block={block} />)}
     </div>
   )
 }

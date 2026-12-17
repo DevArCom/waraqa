@@ -3,7 +3,7 @@ import type { PdfDocument } from './types'
 export interface SearchMatch {
   /** 1-based page number. */
   page: number
-  /** Index of the block on that page. */
+  /** Index of the text block (sample pages) or text run (PDF pages) on that page. */
   block: number
   /** Character offset inside the block text. */
   start: number
@@ -16,7 +16,7 @@ export function findMatches(document: PdfDocument, query: string): SearchMatch[]
 
   const matches: SearchMatch[] = []
   document.pages.forEach((page, pageIndex) => {
-    page.blocks.forEach((block, blockIndex) => {
+    page.content?.blocks.forEach((block, blockIndex) => {
       const haystack = block.text.toLocaleLowerCase()
       let from = haystack.indexOf(needle)
       while (from !== -1) {
